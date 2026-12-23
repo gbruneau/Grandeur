@@ -1,5 +1,5 @@
 // Where the user was, so the app reopens as they left it: the page, the
-// category filter, the search and the list's scroll position. Saved on this
+// category filter (several categories), the search and the list's scroll position. Saved on this
 // device (localStorage key grandeur:view); the data itself is in store.js.
 import { reactive, watch } from 'vue'
 
@@ -18,7 +18,12 @@ function load() {
 const saved = load()
 export const view = reactive({
   route: typeof saved.route === 'string' ? saved.route : '/',
-  filter: typeof saved.filter === 'string' ? saved.filter : '',
+  // Category ids chosen with the toolbar filter (empty = all). Older versions kept one id in "filter".
+  filters: Array.isArray(saved.filters)
+    ? saved.filters.filter((id) => typeof id === 'string')
+    : typeof saved.filter === 'string' && saved.filter
+      ? [saved.filter]
+      : [],
   query: typeof saved.query === 'string' ? saved.query : '',
   scroll: Number.isFinite(saved.scroll) ? saved.scroll : 0,
 })

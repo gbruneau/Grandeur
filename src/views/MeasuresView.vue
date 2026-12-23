@@ -3,40 +3,32 @@ import { toRef } from 'vue'
 import { view } from '@/session'
 // The category filter and the search are kept when leaving the page and
 // when the app is closed (session.js).
-const categoryFilter = toRef(view, 'filter')
 const query = toRef(view, 'query')
 </script>
 
 <script setup>
-// "Mes mesures": every measure, grouped by category, with a search box and a
-// category filter.
+// "Mes mesures": every measure, grouped by category, with a search box; the
+// category filter is the toolbar's filter button (filter.js).
 import { computed } from 'vue'
 import AppIcon from '@/components/AppIcon.vue'
 import { matchScore } from '@/search'
+import { clearFilter, filterActive, isShown } from '@/filter'
 import { toShareGroups } from '@/share'
 import { t } from '@/i18n'
 import { sexLabel } from '@/shoes'
 import { groupMeasures, showValue, sortedCategories, state } from '@/store'
 import { openMeasure, registerShare } from '@/toolbar'
 
-// Categories that have measures, in the user's order, with their counts.
-const filterChoices = computed(() =>
-  sortedCategories.value
-    .map((c) => ({ id: c.id, name: c.name, count: state.measures.filter((m) => m.categoryId === c.id).length }))
-    .filter((c) => c.count),
-)
-// A filter on a category that no longer has measures shows everything.
-const activeFilter = computed(() => (filterChoices.value.some((c) => c.id === categoryFilter.value) ? categoryFilter.value : ''))
-
 // The search looks in the name, the note and the category.
 const groups = computed(() => {
   const q = query.value.trim()
   const names = new Map(state.categories.map((c) => [c.id, c.name]))
-  let shown = activeFilter.value ? state.measures.filter((m) => m.categoryId === activeFilter.value) : state.measures
+  let shown = state.measures.filter((m) => isShown(m.categoryId))
   if (q) shown = shown.filter((m) => matchScore(`${m.name} ${m.note} ${names.get(m.categoryId) ?? ''}`, q))
   return groupMeasures(shown)
 })
 const shownCount = computed(() => groups.value.reduce((n, g) => n + g.measures.length, 0))
+const hiddenCount = computed(() => state.measures.filter((m) => !isShown(m.categoryId)).length)
 
 // Share what is shown (all measures, or the filtered / searched ones).
 registerShare({ groups: () => toShareGroups(groups.value), enabled: () => shownCount.value > 0 })
@@ -46,23 +38,14 @@ registerShare({ groups: () => toShareGroups(groups.value), enabled: () => shownC
   <section>
     <div v-if="state.measures.length" class="search">
       <AppIcon name="search" :size="20" />
-      <input v-model="query" type="search" :placeholder="t('list.search')" :aria-label="t('list.search')" />
+      <input :value="query" type="search" @input="query = $event.target.value" :placeholder="t('list.search')" :aria-label="t('list.search')" />
     </div>
 
-    <div v-if="filterChoices.length > 1" class="filter" role="group" :aria-label="t('list.filter')">
-      <button type="button" :aria-pressed="!activeFilter" @click="categoryFilter = ''">
-        {{ t('list.all') }} <span class="count">{{ state.measures.length }}</span>
-      </button>
-      <button
-        v-for="c in filterChoices"
-        :key="c.id"
-        type="button"
-        :aria-pressed="activeFilter === c.id"
-        @click="categoryFilter = activeFilter === c.id ? '' : c.id"
-      >
-        {{ c.name }} <span class="count">{{ c.count }}</span>
-      </button>
-    </div>
+    <p v-if="filterActive && state.measures.length" class="filtered">
+      <AppIcon name="filter" :size="18" />
+      <span>{{ t('filter.banner', { n: hiddenCount }) }}</span>
+      <button type="button" class="link" @click="clearFilter">{{ t('filter.clear') }}</button>
+    </p>
 
     <div v-if="!state.measures.length" class="welcome card">
       <AppIcon name="ruler" :size="40" />
@@ -141,34 +124,30 @@ registerShare({ groups: () => toShareGroups(groups.value), enabled: () => shownC
   margin-bottom: 0.6rem;
 }
 /* One scrolling row of category chips under the search box. */
-.filter {
+.filtered {
   display: flex;
+  align-items: center;
   gap: 0.4rem;
-  margin: 0 -1rem 1.1rem;
-  padding: 0.1rem 1rem 0.3rem;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-.filter button {
-  flex: none;
-  padding: 0.35rem 0.75rem;
-  border: 1px solid var(--line);
-  border-radius: 999px;
+  margin: 0 0 1rem;
+  padding: 0.45rem 0.7rem;
+  border-radius: 10px;
   background: var(--surface);
-  color: var(--text);
+  border: 1px solid var(--accent);
+  color: var(--accent);
   font-size: 0.9rem;
-  font-weight: 500;
-  white-space: nowrap;
 }
-.filter button[aria-pressed='true'] {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: var(--on-accent);
+.filtered span {
+  flex: 1;
 }
-.filter .count {
-  margin-left: 0.15rem;
-  font-size: 0.8rem;
-  opacity: 0.75;
+.filtered .link {
+  background: none;
+  border: none;
+  padding: 0.2rem;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
 }
 .welcome {
   text-align: center;

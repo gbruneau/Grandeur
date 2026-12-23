@@ -47,7 +47,8 @@ is no unit test suite; changes are verified in a browser (headless Chrome).
 | `src/store.js` | The data: categories (each with its `properties`; `person: true` for Chaussures, Vêtements, Accessoires), measures (`values: { propertyId: cm or text }`, `sex` 'f'/'h'/''), sort mode, units, preferred shoe system. Property `kind`: length (default, omitted), `shoe` (foot length cm) or `text`. Default categories and properties carry a `key` (`dcat.*`, `dprop.*`): their names follow the language until the user renames them (`relabel`), and a default name in any language matches the same category (sharing, import). Reactive, saved to localStorage key `grandeur:v1`. All mutations go through its exported functions. |
 | `src/search.js` | Forgiving French matching: `fold()` drops case, accents, œ/æ, punctuation. Also used by `sameName` to detect duplicates. |
 | `src/share.js` | Share links: measures + optional message → JSON → deflate-raw → base64url in `#/partage?l=…`. Categories and properties travel by name. |
-| `src/session.js` | Where the user was (key `grandeur:view`): last page, category filter, search, list scroll. Opening the app with no page in the address goes back to the last page (a received share is never reopened). Imported first in `main.js`, before the router reads the address. |
+| `src/session.js` | Where the user was (key `grandeur:view`): last page, category filter (`filters`, several ids; an old single `filter` is read too), search, list scroll. Opening the app with no page in the address goes back to the last page (a received share is never reopened). Imported first in `main.js`, before the router reads the address. |
+| `src/filter.js` | Category filter of the list (toolbar funnel, `FilterDialog`), stored in `view.filters`. A saved measure joins the filter so it stays visible. Sharing sends what is shown, so it follows the filter; the share dialog says so. |
 | `src/toolbar.js` | Header toolbar state: `registerShare()` (what Share shares) and `openMeasure()` (the measure dialog). |
 | `src/theme.js` | Light/dark toggle (`data-theme` on `<html>`, key `grandeur:theme`). `index.html` applies it before the app loads. |
 | `src/views/` | `MeasuresView` (my measures), `SharedView` (measures received by link, can be added to mine), `SettingsView` (tabs Catégories / Préférences / Sauvegarde; routes stay `categories`, `unites`, `sauvegarde`), `InfoView` (Aide / À propos). |
@@ -72,6 +73,7 @@ is no unit test suite; changes are verified in a browser (headless Chrome).
   feature or its icon changes.
 - Colours come from the CSS variables only. The accent is amber (`#b45309`
   light, `#f5a524` dark); keep text on it at WCAG AA contrast.
+- Text fields that react while typing (search, length and shoe hints, names, share message) use `:value` + `@input`, not `v-model`: Android keyboards keep the current word "in composition", and `v-model` only updates once the word is committed.
 - Dialogs are native `<dialog>` opened with `showModal()`, styled by the shared
   `.dialog` classes.
 - Name comparisons go through `sameName` / `fold`, never `===`.

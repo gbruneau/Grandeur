@@ -7,6 +7,7 @@ import AppIcon from '@/components/AppIcon.vue'
 import { t } from '@/i18n'
 import { MESSAGE_MAX, copyText, shareLink } from '@/share'
 import { shareOpen, shareSource } from '@/toolbar'
+import { filterActive } from '@/filter'
 
 const message = ref('')
 const link = ref('')
@@ -71,13 +72,16 @@ function selectAll(event) {
       <textarea
         id="share-message"
         ref="messageInput"
-        v-model="message"
+        :value="message"
         rows="2"
         :maxlength="MESSAGE_MAX"
         :placeholder="t('share.placeholder')"
-        @input="link = ''"
+        @input="message = $event.target.value; link = ''"
       />
       <p class="share-box__count">{{ message.length }} / {{ MESSAGE_MAX }}</p>
+      <p v-if="filterActive && !shareSource?.reply" class="share-box__filtered">
+        <AppIcon name="filter" :size="16" /> {{ t('share.filtered') }}
+      </p>
       <div v-if="!link" class="share-box__actions">
         <button type="submit" class="with-icon"><AppIcon name="link" :size="18" /> {{ t('share.copy') }}</button>
         <button type="button" class="secondary" @click="close">{{ t('common.cancel') }}</button>
@@ -124,6 +128,14 @@ textarea {
 textarea:focus {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
+}
+.share-box__filtered {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0 0 0.6rem;
+  font-size: 0.85rem;
+  color: var(--accent);
 }
 .share-box__count {
   margin: 0.15rem 0 0.5rem;

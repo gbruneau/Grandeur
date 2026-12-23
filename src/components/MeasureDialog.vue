@@ -6,6 +6,7 @@ import AppIcon from '@/components/AppIcon.vue'
 import LengthInput from '@/components/LengthInput.vue'
 import ShoeInput from '@/components/ShoeInput.vue'
 import { t } from '@/i18n'
+import { showCategory } from '@/filter'
 import { SEXES, SHOE_SYSTEMS, formatSize, parseShoe, sexLabel, sizeFrom } from '@/shoes'
 import { deleteMeasure, findCategory, findMeasure, sameName, saveMeasure, sortedCategories, state } from '@/store'
 import { formatLength, parseLength } from '@/units'
@@ -82,6 +83,7 @@ function save() {
   const values = {}
   for (const p of category.value.properties) values[p.id] = valueFor(p)
   saveMeasure({ id: existing?.id, name: name.value, categoryId: categoryId.value, values, note: note.value, sex: sex.value })
+  showCategory(categoryId.value)
   emit('close', 'saved')
 }
 
@@ -116,7 +118,8 @@ function backdrop(event) {
           <input
             id="measure-name"
             ref="nameInput"
-            v-model="name"
+            :value="name"
+            @input="name = $event.target.value"
             autocomplete="off"
             :placeholder="category?.person ? t('dlg.namePhPerson') : t('dlg.namePh')"
           />
@@ -173,7 +176,7 @@ function backdrop(event) {
       </p>
 
       <label for="measure-note">{{ t('dlg.note') }}</label>
-      <textarea id="measure-note" v-model="note" rows="2" :placeholder="t('dlg.notePh')" />
+      <textarea id="measure-note" :value="note" @input="note = $event.target.value" rows="2" :placeholder="t('dlg.notePh')" />
 
       <div class="dialog__actions">
         <button type="submit" class="with-icon" :disabled="!canSave">

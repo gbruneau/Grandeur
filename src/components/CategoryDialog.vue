@@ -94,7 +94,7 @@ function backdrop(event) {
 
     <form @submit.prevent="save">
       <label for="category-name">{{ t('cat.name') }}</label>
-      <input id="category-name" ref="nameInput" v-model="name" autocomplete="off" :placeholder="t('cat.new')" />
+      <input id="category-name" ref="nameInput" :value="name" @input="name = $event.target.value" autocomplete="off" :placeholder="t('cat.new')" />
 
       <label class="person">
         <input v-model="person" type="checkbox" />
@@ -105,7 +105,7 @@ function backdrop(event) {
         <legend>{{ t('cat.toMeasure') }}</legend>
         <ul ref="list">
           <li v-for="(row, i) in rows" :key="row.row">
-            <input v-model="row.name" :aria-label="t('cat.propName', { n: i + 1 })" :placeholder="t('cat.newPropPh')" />
+            <input :value="row.name" @input="row.name = $event.target.value" :aria-label="t('cat.propName', { n: i + 1 })" :placeholder="t('cat.newPropPh')" />
             <select v-model="row.kind" :aria-label="t('cat.kind')">
               <option v-for="(_, key) in KINDS" :key="key" :value="key">{{ t(`kind.${key}`) }}</option>
             </select>

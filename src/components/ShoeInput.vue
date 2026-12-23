@@ -25,7 +25,8 @@ const example = computed(() =>
     <label :for="id">{{ label }}</label>
     <input
       :id="id"
-      v-model="text"
+      :value="text"
+      @input="text = $event.target.value"
       inputmode="text"
       autocomplete="off"
       :placeholder="example"
