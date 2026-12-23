@@ -1,0 +1,158 @@
+<script setup>
+// Share dialog, opened by the Share button in the header toolbar: a short
+// optional message, then a link for the list, copied and shown.
+// A native modal <dialog>: Escape, the × and a tap outside close it.
+import { onMounted, ref } from 'vue'
+import AppIcon from '@/components/AppIcon.vue'
+import { MESSAGE_MAX, copyText, shareLink } from '@/share'
+import { shareOpen, shareSource } from '@/toolbar'
+
+const message = ref('')
+const link = ref('')
+const copied = ref(false)
+const failed = ref(false)
+const messageInput = ref(null)
+const dialog = ref(null)
+const canSend = typeof navigator.share === 'function'
+
+onMounted(() => {
+  dialog.value.showModal()
+  messageInput.value?.focus()
+})
+
+function close() {
+  shareOpen.value = false
+}
+
+// A tap on the dark backdrop lands on the <dialog> element itself.
+function backdrop(event) {
+  if (event.target === dialog.value) close()
+}
+
+async function makeLink() {
+  failed.value = false
+  try {
+    link.value = await shareLink(shareSource.value.groups(), message.value)
+  } catch {
+    failed.value = true
+    return
+  }
+  copied.value = await copyText(link.value)
+}
+
+async function send() {
+  try {
+    const text = message.value.trim()
+    await navigator.share({ title: 'Mesures', ...(text ? { text } : {}), url: link.value })
+  } catch {
+    // Cancelled by the user: nothing to do.
+  }
+}
+
+function selectAll(event) {
+  event.target.select()
+}
+</script>
+
+<template>
+  <dialog ref="dialog" class="dialog share-box" aria-labelledby="share-title" @close="close" @click="backdrop">
+    <div class="dialog__head">
+      <h2 id="share-title" class="with-icon">
+        <AppIcon name="share" :size="20" />
+        {{ shareSource?.reply ? 'Renvoyer ces mesures' : 'Partager mes mesures' }}
+      </h2>
+      <button type="button" class="dialog__x" title="Fermer" aria-label="Fermer" @click="close">
+        <AppIcon name="close" :size="20" />
+      </button>
+    </div>
+    <form @submit.prevent="makeLink">
+      <label class="share-box__label" for="share-message">Message (facultatif)</label>
+      <textarea
+        id="share-message"
+        ref="messageInput"
+        v-model="message"
+        rows="2"
+        :maxlength="MESSAGE_MAX"
+        placeholder="Ex. : Les mesures du salon, pour le divan."
+        @input="link = ''"
+      />
+      <p class="share-box__count">{{ message.length }} / {{ MESSAGE_MAX }}</p>
+      <div v-if="!link" class="share-box__actions">
+        <button type="submit" class="with-icon"><AppIcon name="link" :size="18" /> Copier le lien</button>
+        <button type="button" class="secondary" @click="close">Annuler</button>
+      </div>
+    </form>
+
+    <p v-if="failed" class="share-box__msg error" role="status">Impossible de créer le lien dans ce navigateur.</p>
+    <template v-else-if="link">
+      <p class="share-box__msg" role="status">
+        <AppIcon name="checkbox" :size="18" />
+        {{ copied ? 'Lien copié dans le presse-papiers. Collez-le dans un message.' : 'Copiez ce lien et envoyez-le :' }}
+      </p>
+      <input class="share-box__link" :value="link" readonly aria-label="Lien de partage" @focus="selectAll" />
+      <div class="share-box__actions">
+        <button v-if="canSend" type="button" class="with-icon" @click="send">
+          <AppIcon name="share" :size="18" /> Envoyer…
+        </button>
+        <button type="button" class="secondary" @click="close">Fermer</button>
+      </div>
+    </template>
+  </dialog>
+</template>
+
+<style scoped>
+h2 :deep(svg) {
+  color: var(--accent);
+}
+.share-box__label {
+  display: block;
+  font-weight: 600;
+  font-size: 0.9rem;
+  margin-bottom: 0.3rem;
+}
+textarea {
+  width: 100%;
+  font: inherit;
+  color: inherit;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 0.5rem 0.65rem;
+  resize: vertical;
+}
+textarea:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.share-box__count {
+  margin: 0.15rem 0 0.5rem;
+  text-align: right;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+.share-box__msg {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0.25rem 0 0.5rem;
+  font-size: 0.9rem;
+}
+.share-box__msg :deep(svg) {
+  color: var(--accent);
+}
+.share-box__msg.error {
+  color: var(--danger);
+  margin: 0;
+}
+.share-box__link {
+  width: 100%;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.share-box__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+</style>

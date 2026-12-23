@@ -1,0 +1,19 @@
+// Cloudflare Workers (static assets) setup for Grandeur.
+// Vite builds the app into dist/; Cloudflare serves it at
+// https://grandeur.guybruneau.app only (no workers.dev address).
+// Publish:
+//   npm run build
+//   npx wrangler deploy
+// Cache rules are in public/_headers.
+{
+  "name": "grandeur",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application"
+  },
+  "workers_dev": false,
+  "routes": [
+    { "pattern": "grandeur.guybruneau.app", "custom_domain": true }
+  ]
+}

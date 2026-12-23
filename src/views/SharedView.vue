@@ -1,0 +1,235 @@
+<script setup>
+// Measures received by link: shown in this device's units, read-only, with a
+// button to add them to "Mes mesures".
+import { computed, ref, watch } from 'vue'
+import { RouterLink, useRoute } from 'vue-router'
+import AppIcon from '@/components/AppIcon.vue'
+import { decodeMeasures } from '@/share'
+import { addReceived, sameName, showLength, state } from '@/store'
+import { registerShare } from '@/toolbar'
+
+const route = useRoute()
+const shared = ref(null) // { message, groups }
+const error = ref(false)
+const result = ref(null) // { added, skipped } after "Ajouter à mes mesures"
+
+watch(
+  () => route.query.l,
+  async (data) => {
+    shared.value = null
+    error.value = false
+    result.value = null
+    try {
+      if (!data) throw new Error('no link')
+      shared.value = await decodeMeasures(String(data))
+    } catch {
+      error.value = true
+    }
+  },
+  { immediate: true },
+)
+
+const groups = computed(() => shared.value?.groups ?? [])
+const count = computed(() => groups.value.reduce((n, g) => n + g.measures.length, 0))
+
+// Already in my measures: same name in a category with the same name.
+const mine = (groupName, measureName) =>
+  state.measures.some(
+    (m) => sameName(m.name, measureName) && sameName(state.categories.find((c) => c.id === m.categoryId)?.name ?? '', groupName),
+  )
+
+function addAll() {
+  const list = groups.value.flatMap((g) => g.measures.map((m) => ({ ...m, category: g.name, properties: g.properties })))
+  result.value = addReceived(list)
+}
+
+registerShare({ groups: () => groups.value, enabled: () => count.value > 0, reply: true })
+</script>
+
+<template>
+  <section>
+    <div class="banner">
+      <AppIcon name="share" :size="20" />
+      <div>
+        <strong>Mesures partagées</strong>
+        <p>Elles sont affichées dans vos unités. Ajoutez-les à vos mesures pour les garder.</p>
+      </div>
+    </div>
+
+    <p v-if="error" class="empty">
+      Ce lien de mesures est incomplet ou endommagé.<br />
+      <RouterLink to="/">Retour à mes mesures</RouterLink>
+    </p>
+
+    <template v-else-if="shared">
+      <blockquote v-if="shared.message" class="message">
+        <span class="message__label">Message</span>
+        <p class="message__text">{{ shared.message }}</p>
+      </blockquote>
+
+      <p v-if="!count" class="empty">Ce partage ne contient aucune mesure.</p>
+
+      <div v-for="(group, g) in groups" :key="g" class="group">
+        <h2>{{ group.name }}</h2>
+        <ul class="measures">
+          <li v-for="(m, i) in group.measures" :key="i">
+            <article class="measure card">
+              <header>
+                <h3>{{ m.name }}</h3>
+                <span v-if="mine(group.name, m.name)" class="tag">déjà dans mes mesures</span>
+              </header>
+              <dl>
+                <div v-for="p in group.properties" :key="p" :class="{ missing: m.values[p] == null }">
+                  <dt>{{ p }}</dt>
+                  <dd>{{ m.values[p] != null ? showLength(m.values[p]) : '—' }}</dd>
+                </div>
+              </dl>
+              <p v-if="m.note" class="note">{{ m.note }}</p>
+            </article>
+          </li>
+        </ul>
+      </div>
+
+      <p v-if="result" class="result" role="status">
+        <AppIcon name="check" :size="18" />
+        {{ result.added }} mesure{{ result.added > 1 ? 's' : '' }} ajoutée{{ result.added > 1 ? 's' : '' }}<template v-if="result.skipped">,
+          {{ result.skipped }} déjà présente{{ result.skipped > 1 ? 's' : '' }}</template>.
+      </p>
+
+      <div class="toolbar">
+        <button v-if="count && !result" type="button" class="with-icon" @click="addAll">
+          <AppIcon name="addTo" :size="18" /> Ajouter à mes mesures
+        </button>
+        <RouterLink to="/" class="with-icon">Retour à mes mesures</RouterLink>
+      </div>
+    </template>
+  </section>
+</template>
+
+<style scoped>
+.banner {
+  display: flex;
+  gap: 0.75rem;
+  align-items: flex-start;
+  padding: 0.75rem 1rem;
+  margin-bottom: 1.25rem;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--accent) 12%, var(--bg));
+}
+.banner > svg {
+  flex: none;
+  margin-top: 0.15rem;
+  color: var(--accent);
+}
+.banner p {
+  margin: 0.15rem 0 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.message {
+  margin: 0 0 1.25rem;
+  padding: 0.75rem 1rem;
+  border-left: 4px solid var(--accent);
+  border-radius: 0 10px 10px 0;
+  background: var(--surface);
+  font-size: 1.05rem;
+}
+.message__label {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--accent);
+}
+.message__text {
+  margin: 0.2rem 0 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.group + .group {
+  margin-top: 1.5rem;
+}
+h2 {
+  margin: 0 0 0.6rem;
+  padding: 0.2rem 0;
+  border-bottom: 2px solid var(--accent);
+  font-size: 0.85rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.measures {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.measure {
+  padding: 0.75rem 0.9rem;
+}
+.measure header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+h3 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+.tag {
+  font-size: 0.75rem;
+  color: var(--muted);
+  white-space: nowrap;
+}
+dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: 0.15rem 1rem;
+  margin: 0.4rem 0 0;
+}
+dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.25rem 0;
+  border-bottom: 1px dashed var(--line);
+}
+dt {
+  color: var(--muted);
+}
+dd {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.missing dd {
+  color: var(--muted);
+  font-weight: 400;
+}
+.note {
+  margin: 0.5rem 0 0;
+  font-size: 0.9rem;
+  font-style: italic;
+  color: var(--muted);
+}
+.result {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 1.25rem;
+}
+.result svg {
+  color: var(--accent);
+}
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 1.25rem;
+}
+</style>
