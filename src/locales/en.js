@@ -100,6 +100,8 @@ export default {
 
   // My measurements
   'list.search': 'Search measurements…',
+  'list.filter': 'Filter by category',
+  'list.all': 'All',
   'list.emptyTitle': 'No measurements yet',
   'list.emptyText':
     'Measure your windows, doors, furniture or rooms, note shoe and clothing sizes, and keep it all at hand in the store.',
@@ -234,6 +236,7 @@ export default {
         { icons: ['ruler'], name: 'My measurements', text: 'The ruler at the top of the screen brings you back to your measurements, grouped by category.' },
         { icons: ['add'], name: 'New measurement', text: 'The + at the top left opens a form: a name, a category, then the measurements to take for that category. The + next to a category adds straight into it.' },
         { icons: ['pencil'], name: 'Edit', text: 'The pencil reopens the form to correct a measurement, change its category or delete it.' },
+        { icons: ['filter'], name: 'Filter', text: 'Under the search box, tap a category to see only it; “All” shows them all again. The number is how many measurements it has. Sharing sends what is shown.' },
         { icons: ['search'], name: 'Search', text: 'Searches names, notes and categories, ignoring accents and capitals.' },
       ],
     },

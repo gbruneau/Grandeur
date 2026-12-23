@@ -100,6 +100,8 @@ export default {
 
   // My measurements
   'list.search': 'Buscar una medida…',
+  'list.filter': 'Filtrar por categoría',
+  'list.all': 'Todas',
   'list.emptyTitle': 'Aún no hay medidas',
   'list.emptyText':
     'Mida sus ventanas, puertas, muebles o habitaciones, anote sus tallas de zapato y de ropa, y téngalo todo a mano en la tienda.',
@@ -234,6 +236,7 @@ export default {
         { icons: ['ruler'], name: 'Mis medidas', text: 'La regla en la parte superior de la pantalla vuelve a sus medidas, agrupadas por categoría.' },
         { icons: ['add'], name: 'Nueva medida', text: 'El + arriba a la izquierda abre una ficha: un nombre, una categoría y luego las medidas que tomar para esa categoría. El + junto a una categoría añade directamente en ella.' },
         { icons: ['pencil'], name: 'Modificar', text: 'El lápiz vuelve a abrir la ficha para corregir una medida, cambiar de categoría o eliminarla.' },
+        { icons: ['filter'], name: 'Filtrar', text: 'Debajo de la búsqueda, toque una categoría para ver solo esa; «Todas» las vuelve a mostrar. El número indica cuántas medidas tiene. Compartir envía lo que se muestra.' },
         { icons: ['search'], name: 'Buscar', text: 'Busca en los nombres, las notas y las categorías, sin tener en cuenta acentos ni mayúsculas.' },
       ],
     },

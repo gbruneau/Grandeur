@@ -1,5 +1,12 @@
+<script>
+import { ref as moduleRef } from 'vue'
+// The category filter survives a visit to Settings or Help (module scope).
+const categoryFilter = moduleRef('')
+</script>
+
 <script setup>
-// "Mes mesures": every measure, grouped by category, with a search box.
+// "Mes mesures": every measure, grouped by category, with a search box and a
+// category filter.
 import { computed, ref } from 'vue'
 import AppIcon from '@/components/AppIcon.vue'
 import { matchScore } from '@/search'
@@ -11,18 +18,26 @@ import { openMeasure, registerShare } from '@/toolbar'
 
 const query = ref('')
 
+// Categories that have measures, in the user's order, with their counts.
+const filterChoices = computed(() =>
+  sortedCategories.value
+    .map((c) => ({ id: c.id, name: c.name, count: state.measures.filter((m) => m.categoryId === c.id).length }))
+    .filter((c) => c.count),
+)
+// A filter on a category that no longer has measures shows everything.
+const activeFilter = computed(() => (filterChoices.value.some((c) => c.id === categoryFilter.value) ? categoryFilter.value : ''))
+
 // The search looks in the name, the note and the category.
 const groups = computed(() => {
   const q = query.value.trim()
   const names = new Map(state.categories.map((c) => [c.id, c.name]))
-  const shown = q
-    ? state.measures.filter((m) => matchScore(`${m.name} ${m.note} ${names.get(m.categoryId) ?? ''}`, q))
-    : state.measures
+  let shown = activeFilter.value ? state.measures.filter((m) => m.categoryId === activeFilter.value) : state.measures
+  if (q) shown = shown.filter((m) => matchScore(`${m.name} ${m.note} ${names.get(m.categoryId) ?? ''}`, q))
   return groupMeasures(shown)
 })
 const shownCount = computed(() => groups.value.reduce((n, g) => n + g.measures.length, 0))
 
-// Share what is shown (all measures, or the search results).
+// Share what is shown (all measures, or the filtered / searched ones).
 registerShare({ groups: () => toShareGroups(groups.value), enabled: () => shownCount.value > 0 })
 </script>
 
@@ -31,6 +46,21 @@ registerShare({ groups: () => toShareGroups(groups.value), enabled: () => shownC
     <div v-if="state.measures.length" class="search">
       <AppIcon name="search" :size="20" />
       <input v-model="query" type="search" :placeholder="t('list.search')" :aria-label="t('list.search')" />
+    </div>
+
+    <div v-if="filterChoices.length > 1" class="filter" role="group" :aria-label="t('list.filter')">
+      <button type="button" :aria-pressed="!activeFilter" @click="categoryFilter = ''">
+        {{ t('list.all') }} <span class="count">{{ state.measures.length }}</span>
+      </button>
+      <button
+        v-for="c in filterChoices"
+        :key="c.id"
+        type="button"
+        :aria-pressed="activeFilter === c.id"
+        @click="categoryFilter = activeFilter === c.id ? '' : c.id"
+      >
+        {{ c.name }} <span class="count">{{ c.count }}</span>
+      </button>
     </div>
 
     <div v-if="!state.measures.length" class="welcome card">
@@ -105,6 +135,39 @@ registerShare({ groups: () => toShareGroups(groups.value), enabled: () => shownC
 .search input {
   width: 100%;
   padding-left: 2.4rem;
+}
+.search:has(+ .filter) {
+  margin-bottom: 0.6rem;
+}
+/* One scrolling row of category chips under the search box. */
+.filter {
+  display: flex;
+  gap: 0.4rem;
+  margin: 0 -1rem 1.1rem;
+  padding: 0.1rem 1rem 0.3rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.filter button {
+  flex: none;
+  padding: 0.35rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.9rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.filter button[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.filter .count {
+  margin-left: 0.15rem;
+  font-size: 0.8rem;
+  opacity: 0.75;
 }
 .welcome {
   text-align: center;

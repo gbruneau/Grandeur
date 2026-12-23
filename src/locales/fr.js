@@ -101,6 +101,8 @@ export default {
 
   // My measures
   'list.search': 'Rechercher une mesure…',
+  'list.filter': 'Filtrer par catégorie',
+  'list.all': 'Toutes',
   'list.emptyTitle': 'Aucune mesure pour l’instant',
   'list.emptyText':
     'Mesurez vos fenêtres, portes, meubles ou pièces, notez vos pointures et tailles, et gardez tout sous la main au magasin.',
@@ -235,6 +237,7 @@ export default {
         { icons: ['ruler'], name: 'Mes mesures', text: 'La règle en haut de l’écran ramène à vos mesures, classées par catégorie.' },
         { icons: ['add'], name: 'Nouvelle mesure', text: 'Le + en haut à gauche ouvre une fiche : un nom, une catégorie, puis les mesures à prendre pour cette catégorie. Le + à côté d’une catégorie ajoute directement dedans.' },
         { icons: ['pencil'], name: 'Modifier', text: 'Le crayon rouvre la fiche pour corriger une mesure, changer de catégorie ou la supprimer.' },
+        { icons: ['filter'], name: 'Filtrer', text: 'Sous la recherche, touchez une catégorie pour ne voir qu’elle ; « Toutes » les remet. Le nombre indique ses mesures. Le partage envoie ce qui est affiché.' },
         { icons: ['search'], name: 'Rechercher', text: 'Cherche dans les noms, les notes et les catégories, sans tenir compte des accents ni des majuscules.' },
       ],
     },
