@@ -43,3 +43,6 @@ screenshots/
 
 # Wrangler local cache
 .wrangler/
+
+# Personal files dropped in for one-off conversions
+tmp/
