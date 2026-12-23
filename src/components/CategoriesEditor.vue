@@ -1,5 +1,6 @@
 <script setup>
 import AppIcon from '@/components/AppIcon.vue'
+import { t } from '@/i18n'
 import { onBeforeUnmount, ref } from 'vue'
 import {
   addCategory,
@@ -31,7 +32,7 @@ function rename(category, event) {
 }
 
 function remove(category) {
-  if (confirm(`Supprimer la catégorie « ${category.name} » ?`)) deleteCategory(category.id)
+  if (confirm(t('cat.confirmDelete', { name: category.name }))) deleteCategory(category.id)
 }
 
 // ---- What is measured in a category (opened one at a time) ----------------
@@ -58,10 +59,7 @@ function renameProp(category, property, event) {
 }
 
 function removeProp(category, property) {
-  const n = propertyUse(property.id)
-  const msg = n
-    ? `Ne plus mesurer « ${property.name} » ? Cette valeur sera effacée de ${n} mesure(s).`
-    : `Ne plus mesurer « ${property.name} » ?`
+  const msg = t('cat.confirmRemoveProp', { name: property.name, n: propertyUse(property.id) })
   if (confirm(msg)) deleteProperty(category.id, property.id)
 }
 
@@ -134,18 +132,18 @@ function keyMove(event, category, delta) {
 <template>
   <section class="card">
     <fieldset class="sort">
-      <legend>Ordre des catégories</legend>
+      <legend>{{ t('cat.order') }}</legend>
       <label>
         <input type="radio" :checked="state.categorySort === 'alpha'" @change="setCategorySort('alpha')" />
-        Alphabétique
+        {{ t('cat.alpha') }}
       </label>
       <label>
         <input type="radio" :checked="state.categorySort === 'custom'" @change="setCategorySort('custom')" />
-        Personnalisé
+        {{ t('cat.custom') }}
       </label>
     </fieldset>
     <p v-if="state.categorySort === 'custom'" class="hint">
-      Faites glisser les catégories par la poignée ⠿ pour les placer dans l’ordre voulu.
+      {{ t('cat.dragHint') }}
     </p>
 
     <TransitionGroup ref="list" tag="ol" name="row" :class="{ dragging: dragId }">
@@ -159,8 +157,8 @@ function keyMove(event, category, delta) {
           v-if="state.categorySort === 'custom'"
           type="button"
           class="icon handle"
-          :title="`Déplacer « ${category.name} »`"
-          :aria-label="`Déplacer « ${category.name} » (flèches haut et bas)`"
+          :title="t('cat.move', { name: category.name })"
+          :aria-label="t('cat.moveAria', { name: category.name })"
           @pointerdown="startDrag($event, category)"
           @keydown.up="keyMove($event, category, -1)"
           @keydown.down="keyMove($event, category, 1)"
@@ -168,15 +166,15 @@ function keyMove(event, category, delta) {
           <AppIcon name="grip" :size="20" />
         </button>
         <div class="cat">
-          <input :value="category.name" aria-label="Nom de la catégorie" @change="rename(category, $event)" />
-          <span class="count" :title="`${measureCount(category.id)} mesure(s)`">{{ measureCount(category.id) }}</span>
+          <input :value="category.name" :aria-label="t('cat.name')" @change="rename(category, $event)" />
+          <span class="count" :title="t('cat.count', { n: measureCount(category.id) })">{{ measureCount(category.id) }}</span>
           <button
             type="button"
             class="icon"
             :class="{ open: openId === category.id }"
             :aria-expanded="openId === category.id"
-            :title="`Ce qu’on mesure dans « ${category.name} »`"
-            :aria-label="`Ce qu’on mesure dans « ${category.name} »`"
+            :title="t('cat.props', { name: category.name })"
+            :aria-label="t('cat.props', { name: category.name })"
             @click="toggle(category)"
           >
             <AppIcon name="ruler" :size="20" />
@@ -185,8 +183,8 @@ function keyMove(event, category, delta) {
             type="button"
             class="icon danger"
             :disabled="measureCount(category.id) > 0"
-            :title="measureCount(category.id) ? 'Impossible : cette catégorie contient des mesures' : 'Supprimer'"
-            :aria-label="`Supprimer « ${category.name} »`"
+            :title="measureCount(category.id) ? t('cat.cantDelete') : t('common.delete')"
+            :aria-label="t('cat.deleteAria', { name: category.name })"
             @click="remove(category)"
           >
             <AppIcon name="close" :size="18" />
@@ -196,46 +194,46 @@ function keyMove(event, category, delta) {
         <div v-if="openId === category.id" class="props">
           <label class="person">
             <input type="checkbox" :checked="!!category.person" @change="setPerson(category.id, $event.target.checked)" />
-            Mesures d’une personne (femme ou homme)
+            {{ t('cat.person') }}
           </label>
-          <p class="props__title">À mesurer</p>
+          <p class="props__title">{{ t('cat.toMeasure') }}</p>
           <ul>
             <li v-for="(prop, i) in category.properties" :key="prop.id">
-              <input :value="prop.name" :aria-label="`Nom de la mesure ${i + 1}`" @change="renameProp(category, prop, $event)" />
-              <span v-if="prop.kind" class="kind">{{ KINDS[prop.kind].toLowerCase() }}</span>
-              <button type="button" class="icon" :disabled="i === 0" title="Monter" aria-label="Monter" @click="moveProperty(category.id, prop.id, -1)">
+              <input :value="prop.name" :aria-label="t('cat.propName', { n: i + 1 })" @change="renameProp(category, prop, $event)" />
+              <span v-if="prop.kind" class="kind">{{ t(`kind.${prop.kind}`).toLowerCase() }}</span>
+              <button type="button" class="icon" :disabled="i === 0" :title="t('common.up')" :aria-label="t('common.up')" @click="moveProperty(category.id, prop.id, -1)">
                 <AppIcon name="arrowUp" :size="20" />
               </button>
               <button
                 type="button"
                 class="icon"
                 :disabled="i === category.properties.length - 1"
-                title="Descendre"
-                aria-label="Descendre"
+                :title="t('common.down')"
+                :aria-label="t('common.down')"
                 @click="moveProperty(category.id, prop.id, 1)"
               >
                 <AppIcon name="arrowDown" :size="20" />
               </button>
-              <button type="button" class="icon danger" :title="`Retirer « ${prop.name} »`" :aria-label="`Retirer « ${prop.name} »`" @click="removeProp(category, prop)">
+              <button type="button" class="icon danger" :title="t('cat.removeProp', { name: prop.name })" :aria-label="t('cat.removeProp', { name: prop.name })" @click="removeProp(category, prop)">
                 <AppIcon name="close" :size="18" />
               </button>
             </li>
           </ul>
-          <p v-if="!category.properties.length" class="hint">Rien à mesurer pour l’instant.</p>
+          <p v-if="!category.properties.length" class="hint">{{ t('cat.noProps') }}</p>
           <form class="row" @submit.prevent="addProp(category)">
-            <input v-model="newProperty" placeholder="ex. Hauteur du dossier" aria-label="Nouvelle mesure à prendre" />
-            <select v-model="newKind" aria-label="Type de mesure">
-              <option v-for="(label, key) in KINDS" :key="key" :value="key">{{ label }}</option>
+            <input v-model="newProperty" :placeholder="t('cat.newPropPh')" :aria-label="t('cat.newPropAria')" />
+            <select v-model="newKind" :aria-label="t('cat.kind')">
+              <option v-for="(_, key) in KINDS" :key="key" :value="key">{{ t(`kind.${key}`) }}</option>
             </select>
-            <button type="submit" :disabled="!newProperty.trim()">Ajouter</button>
+            <button type="submit" :disabled="!newProperty.trim()">{{ t('common.add') }}</button>
           </form>
         </div>
       </li>
     </TransitionGroup>
 
     <form class="row" @submit.prevent="add">
-      <input v-model="newName" placeholder="Nouvelle catégorie" aria-label="Nouvelle catégorie" />
-      <button type="submit" :disabled="!newName.trim()">Ajouter</button>
+      <input v-model="newName" :placeholder="t('cat.new')" :aria-label="t('cat.new')" />
+      <button type="submit" :disabled="!newName.trim()">{{ t('common.add') }}</button>
     </form>
   </section>
 </template>

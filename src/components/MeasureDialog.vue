@@ -5,7 +5,8 @@ import { computed, onMounted, ref } from 'vue'
 import AppIcon from '@/components/AppIcon.vue'
 import LengthInput from '@/components/LengthInput.vue'
 import ShoeInput from '@/components/ShoeInput.vue'
-import { SEXES, SHOE_SYSTEMS, formatSize, parseShoe, sizeFrom } from '@/shoes'
+import { t } from '@/i18n'
+import { SEXES, SHOE_SYSTEMS, formatSize, parseShoe, sexLabel, sizeFrom } from '@/shoes'
 import { deleteMeasure, findCategory, findMeasure, sameName, saveMeasure, sortedCategories, state } from '@/store'
 import { formatLength, parseLength } from '@/units'
 
@@ -85,7 +86,7 @@ function save() {
 }
 
 function remove() {
-  if (confirm(`Supprimer « ${existing.name} » ?`)) {
+  if (confirm(t('dlg.confirmDelete', { name: existing.name }))) {
     deleteMeasure(existing.id)
     emit('close', 'deleted')
   }
@@ -101,9 +102,9 @@ function backdrop(event) {
     <div class="dialog__head">
       <h2 id="measure-title" class="with-icon">
         <AppIcon :name="existing ? 'pencil' : 'add'" :size="22" />
-        {{ existing ? 'Modifier la mesure' : 'Nouvelle mesure' }}
+        {{ existing ? t('dlg.edit') : t('dlg.new') }}
       </h2>
-      <button type="button" class="dialog__x" title="Fermer" aria-label="Fermer" @click="emit('close')">
+      <button type="button" class="dialog__x" :title="t('common.close')" :aria-label="t('common.close')" @click="emit('close')">
         <AppIcon name="close" :size="20" />
       </button>
     </div>
@@ -111,17 +112,17 @@ function backdrop(event) {
     <form @submit.prevent="save">
       <div class="two">
         <div>
-          <label for="measure-name">Nom</label>
+          <label for="measure-name">{{ t('dlg.name') }}</label>
           <input
             id="measure-name"
             ref="nameInput"
             v-model="name"
             autocomplete="off"
-            :placeholder="category?.person ? 'ex. Marie' : 'ex. Fenêtre de la cuisine'"
+            :placeholder="category?.person ? t('dlg.namePhPerson') : t('dlg.namePh')"
           />
         </div>
         <div>
-          <label for="measure-category">Catégorie</label>
+          <label for="measure-category">{{ t('dlg.category') }}</label>
           <select id="measure-category" v-model="categoryId">
             <option v-for="c in sortedCategories" :key="c.id" :value="c.id">{{ c.name }}</option>
           </select>
@@ -129,15 +130,15 @@ function backdrop(event) {
       </div>
 
       <fieldset v-if="category?.person" class="sex">
-        <legend>Pour</legend>
-        <label v-for="(label, key) in SEXES" :key="key">
-          <input v-model="sex" type="radio" name="measure-sex" :value="key" /> {{ label }}
+        <legend>{{ t('dlg.for') }}</legend>
+        <label v-for="key in SEXES" :key="key">
+          <input v-model="sex" type="radio" name="measure-sex" :value="key" /> {{ sexLabel(key) }}
         </label>
-        <label><input v-model="sex" type="radio" name="measure-sex" value="" /> Non précisé</label>
+        <label><input v-model="sex" type="radio" name="measure-sex" value="" /> {{ t('dlg.unspecified') }}</label>
       </fieldset>
 
       <fieldset v-if="category?.properties.length" class="fields">
-        <legend class="visually-hidden">Mesures</legend>
+        <legend class="visually-hidden">{{ t('dlg.measures') }}</legend>
         <template v-for="p in category.properties" :key="p.id">
           <ShoeInput
             v-if="p.kind === 'shoe'"
@@ -152,7 +153,7 @@ function backdrop(event) {
             <input
               :id="'m-' + p.id"
               autocomplete="off"
-              placeholder="ex. M, 10, 32 × 30"
+              :placeholder="t('dlg.textPh')"
               :value="textFor(p)"
               @input="setText(p, $event.target.value)"
             />
@@ -168,19 +169,19 @@ function backdrop(event) {
         </template>
       </fieldset>
       <p v-else class="empty-props">
-        Cette catégorie n’a rien à mesurer. Ajoutez des mesures (hauteur, largeur…) dans Réglages, Catégories.
+        {{ t('dlg.noProps') }}
       </p>
 
-      <label for="measure-note">Note</label>
-      <textarea id="measure-note" v-model="note" rows="2" placeholder="ex. Mesuré sans le cadrage" />
+      <label for="measure-note">{{ t('dlg.note') }}</label>
+      <textarea id="measure-note" v-model="note" rows="2" :placeholder="t('dlg.notePh')" />
 
       <div class="dialog__actions">
         <button type="submit" class="with-icon" :disabled="!canSave">
-          <AppIcon name="check" :size="18" /> Enregistrer
+          <AppIcon name="check" :size="18" /> {{ t('dlg.save') }}
         </button>
-        <button type="button" class="secondary" @click="emit('close')">Annuler</button>
+        <button type="button" class="secondary" @click="emit('close')">{{ t('common.cancel') }}</button>
         <button v-if="existing" type="button" class="secondary danger-text with-icon" @click="remove">
-          <AppIcon name="delete" :size="18" /> Supprimer
+          <AppIcon name="delete" :size="18" /> {{ t('common.delete') }}
         </button>
       </div>
     </form>

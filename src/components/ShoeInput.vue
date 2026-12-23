@@ -3,6 +3,7 @@
 // length ("26,5 cm"), and shows below the size in every system.
 import { computed } from 'vue'
 import { state } from '@/store'
+import { t } from '@/i18n'
 import { SHOE_SYSTEMS, parseShoe, showShoe } from '@/shoes'
 
 const text = defineModel({ type: String, default: '' })
@@ -14,7 +15,9 @@ const props = defineProps({
 
 const result = computed(() => parseShoe(text.value, props.sex, state.shoeSystem))
 const invalid = computed(() => !!result.value?.error)
-const example = computed(() => (state.shoeSystem === 'eu' ? 'ex. 42, US 9, 26,5 cm' : `ex. ${SHOE_SYSTEMS[state.shoeSystem].short} 9, EU 42, 26,5 cm`))
+const example = computed(() =>
+  state.shoeSystem === 'eu' ? t('shoe.placeholderEu') : t('shoe.placeholder', { sys: SHOE_SYSTEMS[state.shoeSystem].short }),
+)
 </script>
 
 <template>
@@ -31,9 +34,9 @@ const example = computed(() => (state.shoeSystem === 'eu' ? 'ex. 42, US 9, 26,5 
       :class="{ invalid }"
     />
     <p :id="id + '-hint'" class="hint" :class="{ error: invalid }">
-      <template v-if="invalid">{{ result.error }}</template>
+      <template v-if="invalid">{{ t(result.error, { word: result.word }) }}</template>
       <template v-else-if="result">≈ {{ showShoe(result.foot, result.sex, state.shoeSystem) }}</template>
-      <template v-else>Un nombre seul : pointure {{ SHOE_SYSTEMS[state.shoeSystem].short }} (EU à partir de 30).</template>
+      <template v-else>{{ t('shoe.bare', { sys: SHOE_SYSTEMS[state.shoeSystem].short }) }}</template>
     </p>
   </div>
 </template>

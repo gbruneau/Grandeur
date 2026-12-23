@@ -64,7 +64,7 @@ export async function decodeMeasures(text) {
       Array.isArray(p) ? { name: String(p[0]), kind: ['shoe', 'text'].includes(p[1]) ? p[1] : 'length' } : { name: String(p), kind: 'length' },
     )
     return {
-      name: String(name || 'Sans catégorie'),
+      name: String(name || '?'),
       person: !!person,
       properties: props,
       measures: (Array.isArray(measures) ? measures : []).map(([n, note, values, sex]) => {

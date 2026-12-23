@@ -1,5 +1,6 @@
 <script setup>
 import AppIcon from '@/components/AppIcon.vue'
+import { t } from '@/i18n'
 import { version } from '../../package.json'
 
 const LINKS = [
@@ -16,13 +17,13 @@ const LINKS = [
       <div>
         <h2>Grandeur</h2>
         <p class="version">Version {{ version }}</p>
-        <p>Vos mesures sous la main quand vous magasinez : meubles, fenêtres, portes, pièces…</p>
+        <p>{{ t('about.tagline') }}</p>
       </div>
     </section>
 
     <section class="card">
-      <h2>Crédits</h2>
-      <p>Conçue par <strong>Guy Bruneau</strong>.</p>
+      <h2>{{ t('about.credits') }}</h2>
+      <p>{{ t('about.madeBy') }} <strong>Guy Bruneau</strong>.</p>
       <ul class="links">
         <li v-for="link in LINKS" :key="link.href">
           <a :href="link.href" target="_blank" rel="noopener" class="with-icon">
@@ -31,22 +32,19 @@ const LINKS = [
         </li>
       </ul>
       <p>
-        Programmée avec l’aide de <strong>Claude</strong>, l’IA d’Anthropic, au moyen de
+        {{ t('about.claudeBefore') }} <strong>Claude</strong>{{ t('about.claudeAfter') }}
         <a href="https://claude.com/claude-code" target="_blank" rel="noopener">Claude Code</a>.
       </p>
       <p class="small">
-        Construite avec <a href="https://vuejs.org" target="_blank" rel="noopener">Vue</a> et
-        <a href="https://vite.dev" target="_blank" rel="noopener">Vite</a>. Icônes inspirées de
+        {{ t('about.builtWith') }} <a href="https://vuejs.org" target="_blank" rel="noopener">Vue</a> {{ t('about.and') }}
+        <a href="https://vite.dev" target="_blank" rel="noopener">Vite</a>. {{ t('about.icons') }}
         <a href="https://fonts.google.com/icons" target="_blank" rel="noopener">Material Symbols</a> (Apache 2.0).
       </p>
     </section>
 
     <section class="card">
-      <h2 class="with-icon"><AppIcon name="lock" :size="20" /> Confidentialité</h2>
-      <p>
-        Vos mesures et vos catégories restent dans votre navigateur, sur cet appareil. Il n’y a ni compte ni
-        serveur. Un lien de partage contient les mesures elles-mêmes : seules les personnes à qui vous l’envoyez peuvent les voir.
-      </p>
+      <h2 class="with-icon"><AppIcon name="lock" :size="20" /> {{ t('about.privacy') }}</h2>
+      <p>{{ t('about.privacyText') }}</p>
     </section>
   </div>
 </template>

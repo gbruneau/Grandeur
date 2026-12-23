@@ -4,6 +4,7 @@ import { RouterLink, useRoute } from 'vue-router'
 import CategoriesEditor from '@/components/CategoriesEditor.vue'
 import BackupEditor from '@/components/BackupEditor.vue'
 import UnitsEditor from '@/components/UnitsEditor.vue'
+import { t } from '@/i18n'
 import { state } from '@/store'
 
 const route = useRoute()
@@ -12,17 +13,17 @@ const tab = computed(() => route.params.tab || 'categories')
 
 <template>
   <div class="settings">
-    <nav class="tabs" role="tablist" aria-label="Réglages">
+    <nav class="tabs" role="tablist" :aria-label="t('nav.settings')">
       <RouterLink
         to="/reglages/categories"
         role="tab"
         :aria-selected="tab === 'categories'"
         :class="{ active: tab === 'categories' }"
       >
-        Catégories <span class="badge">{{ state.categories.length }}</span>
+        {{ t('settings.categories') }} <span class="badge">{{ state.categories.length }}</span>
       </RouterLink>
       <RouterLink to="/reglages/unites" role="tab" :aria-selected="tab === 'unites'" :class="{ active: tab === 'unites' }">
-        Unités
+        {{ t('settings.prefs') }}
       </RouterLink>
       <RouterLink
         to="/reglages/sauvegarde"
@@ -30,7 +31,7 @@ const tab = computed(() => route.params.tab || 'categories')
         :aria-selected="tab === 'sauvegarde'"
         :class="{ active: tab === 'sauvegarde' }"
       >
-        Sauvegarde
+        {{ t('settings.backup') }}
       </RouterLink>
     </nav>
 

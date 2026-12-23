@@ -4,6 +4,7 @@ import { RouterLink, useRoute } from 'vue-router'
 import AboutPanel from '@/components/AboutPanel.vue'
 import AppIcon from '@/components/AppIcon.vue'
 import HelpPanel from '@/components/HelpPanel.vue'
+import { t } from '@/i18n'
 
 const route = useRoute()
 const tab = computed(() => (route.name === 'about' ? 'about' : 'help'))
@@ -11,12 +12,12 @@ const tab = computed(() => (route.name === 'about' ? 'about' : 'help'))
 
 <template>
   <div>
-    <nav class="tabs" role="tablist" aria-label="Informations">
+    <nav class="tabs" role="tablist" :aria-label="t('nav.info')">
       <RouterLink to="/aide" role="tab" :aria-selected="tab === 'help'" :class="{ active: tab === 'help' }">
-        <AppIcon name="help" :size="18" /> Aide
+        <AppIcon name="help" :size="18" /> {{ t('nav.help') }}
       </RouterLink>
       <RouterLink to="/a-propos" role="tab" :aria-selected="tab === 'about'" :class="{ active: tab === 'about' }">
-        <AppIcon name="info" :size="18" /> À propos
+        <AppIcon name="info" :size="18" /> {{ t('nav.about') }}
       </RouterLink>
     </nav>
     <HelpPanel v-if="tab === 'help'" role="tabpanel" />

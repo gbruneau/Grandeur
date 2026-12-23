@@ -5,8 +5,9 @@ import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import AppIcon from '@/components/AppIcon.vue'
 import { decodeMeasures } from '@/share'
-import { SEXES } from '@/shoes'
-import { addReceived, sameName, showValue, state } from '@/store'
+import { t } from '@/i18n'
+import { sexLabel } from '@/shoes'
+import { addReceived, findCategoryByName, localName, sameName, showValue, state } from '@/store'
 import { registerShare } from '@/toolbar'
 
 const route = useRoute()
@@ -33,11 +34,12 @@ watch(
 const groups = computed(() => shared.value?.groups ?? [])
 const count = computed(() => groups.value.reduce((n, g) => n + g.measures.length, 0))
 
-// Already in my measures: same name in a category with the same name.
-const mine = (groupName, measureName) =>
-  state.measures.some(
-    (m) => sameName(m.name, measureName) && sameName(state.categories.find((c) => c.id === m.categoryId)?.name ?? '', groupName),
-  )
+// Already in my measures: same name in the same category (also when its
+// default name is in another language).
+const mine = (groupName, measureName) => {
+  const category = findCategoryByName(groupName)
+  return !!category && state.measures.some((m) => m.categoryId === category.id && sameName(m.name, measureName))
+}
 
 function addAll() {
   const list = groups.value.flatMap((g) => g.measures.map((m) => ({ ...m, category: g.name, person: g.person, properties: g.properties })))
@@ -52,37 +54,37 @@ registerShare({ groups: () => groups.value, enabled: () => count.value > 0, repl
     <div class="banner">
       <AppIcon name="share" :size="20" />
       <div>
-        <strong>Mesures partagées</strong>
-        <p>Elles sont affichées dans vos unités. Ajoutez-les à vos mesures pour les garder.</p>
+        <strong>{{ t('shared.title') }}</strong>
+        <p>{{ t('shared.intro') }}</p>
       </div>
     </div>
 
     <p v-if="error" class="empty">
-      Ce lien de mesures est incomplet ou endommagé.<br />
-      <RouterLink to="/">Retour à mes mesures</RouterLink>
+      {{ t('shared.bad') }}<br />
+      <RouterLink to="/">{{ t('shared.back') }}</RouterLink>
     </p>
 
     <template v-else-if="shared">
       <blockquote v-if="shared.message" class="message">
-        <span class="message__label">Message</span>
+        <span class="message__label">{{ t('shared.message') }}</span>
         <p class="message__text">{{ shared.message }}</p>
       </blockquote>
 
-      <p v-if="!count" class="empty">Ce partage ne contient aucune mesure.</p>
+      <p v-if="!count" class="empty">{{ t('shared.none') }}</p>
 
       <div v-for="(group, g) in groups" :key="g" class="group">
-        <h2>{{ group.name }}</h2>
+        <h2>{{ localName('category', group.name) }}</h2>
         <ul class="measures">
           <li v-for="(m, i) in group.measures" :key="i">
             <article class="measure card">
               <header>
                 <h3>{{ m.name }}</h3>
-                <span v-if="group.person && SEXES[m.sex]" class="tag">{{ SEXES[m.sex] }}</span>
-                <span v-if="mine(group.name, m.name)" class="tag">déjà dans mes mesures</span>
+                <span v-if="group.person && sexLabel(m.sex)" class="tag">{{ sexLabel(m.sex) }}</span>
+                <span v-if="mine(group.name, m.name)" class="tag">{{ t('shared.mine') }}</span>
               </header>
               <dl>
                 <div v-for="p in group.properties" :key="p.name" :class="{ missing: m.values[p.name] == null }">
-                  <dt>{{ p.name }}</dt>
+                  <dt>{{ localName('property', p.name) }}</dt>
                   <dd>{{ m.values[p.name] != null ? showValue(p, m.values[p.name], m.sex, group.person) : '—' }}</dd>
                 </div>
               </dl>
@@ -94,15 +96,14 @@ registerShare({ groups: () => groups.value, enabled: () => count.value > 0, repl
 
       <p v-if="result" class="result" role="status">
         <AppIcon name="check" :size="18" />
-        {{ result.added }} mesure{{ result.added > 1 ? 's' : '' }} ajoutée{{ result.added > 1 ? 's' : '' }}<template v-if="result.skipped">,
-          {{ result.skipped }} déjà présente{{ result.skipped > 1 ? 's' : '' }}</template>.
+        {{ t('shared.added', { a: result.added, k: result.skipped }) }}
       </p>
 
       <div class="toolbar">
         <button v-if="count && !result" type="button" class="with-icon" @click="addAll">
-          <AppIcon name="addTo" :size="18" /> Ajouter à mes mesures
+          <AppIcon name="addTo" :size="18" /> {{ t('shared.addAll') }}
         </button>
-        <RouterLink to="/" class="with-icon">Retour à mes mesures</RouterLink>
+        <RouterLink to="/" class="with-icon">{{ t('shared.back') }}</RouterLink>
       </div>
     </template>
   </section>

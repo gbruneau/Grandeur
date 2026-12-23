@@ -3,7 +3,8 @@
 // what it understood, in the chosen units.
 import { computed } from 'vue'
 import { showLength, state } from '@/store'
-import { UNITS, parseLength } from '@/units'
+import { t } from '@/i18n'
+import { parseLength, unitShort } from '@/units'
 
 const text = defineModel({ type: String, default: '' })
 defineProps({
@@ -11,8 +12,6 @@ defineProps({
   label: { type: String, required: true },
   body: { type: Boolean, default: false }, // a body measurement: inches, not feet
 })
-
-const PLACEHOLDER = 'ex. 120, 1,2 m, 47 po, 3\' 11"'
 
 const cm = computed(() => parseLength(text.value, state.inputUnit))
 const invalid = computed(() => Number.isNaN(cm.value))
@@ -26,15 +25,15 @@ const invalid = computed(() => Number.isNaN(cm.value))
       v-model="text"
       inputmode="text"
       autocomplete="off"
-      :placeholder="PLACEHOLDER"
+      :placeholder="t('len.placeholder')"
       :aria-invalid="invalid"
       :aria-describedby="id + '-hint'"
       :class="{ invalid }"
     />
     <p :id="id + '-hint'" class="hint" :class="{ error: invalid }">
-      <template v-if="invalid">Mesure non reconnue. Ex. : 120 cm, 1,2 m, 47 1/2 po, 3 pi 11 po.</template>
+      <template v-if="invalid">{{ t('len.error') }}</template>
       <template v-else-if="cm != null">= {{ showLength(cm, body) }}</template>
-      <template v-else>Un nombre seul est en {{ UNITS[state.inputUnit].short }}.</template>
+      <template v-else>{{ t('len.bare', { unit: unitShort(state.inputUnit) }) }}</template>
     </p>
   </div>
 </template>

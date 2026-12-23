@@ -4,7 +4,8 @@ import { computed, ref } from 'vue'
 import AppIcon from '@/components/AppIcon.vue'
 import { matchScore } from '@/search'
 import { toShareGroups } from '@/share'
-import { SEXES } from '@/shoes'
+import { t } from '@/i18n'
+import { sexLabel } from '@/shoes'
 import { groupMeasures, showValue, sortedCategories, state } from '@/store'
 import { openMeasure, registerShare } from '@/toolbar'
 
@@ -29,15 +30,15 @@ registerShare({ groups: () => toShareGroups(groups.value), enabled: () => shownC
   <section>
     <div v-if="state.measures.length" class="search">
       <AppIcon name="search" :size="20" />
-      <input v-model="query" type="search" placeholder="Rechercher une mesure…" aria-label="Rechercher une mesure" />
+      <input v-model="query" type="search" :placeholder="t('list.search')" :aria-label="t('list.search')" />
     </div>
 
     <div v-if="!state.measures.length" class="welcome card">
       <AppIcon name="ruler" :size="40" />
-      <h2>Aucune mesure pour l’instant</h2>
-      <p>Mesurez vos fenêtres, portes, meubles ou pièces, notez vos pointures et tailles, et gardez tout sous la main au magasin.</p>
-      <button type="button" class="with-icon" @click="openMeasure()"><AppIcon name="add" :size="20" /> Ajouter une mesure</button>
-      <p class="small">Choisissez une catégorie pour avoir les bonnes mesures à prendre :</p>
+      <h2>{{ t('list.emptyTitle') }}</h2>
+      <p>{{ t('list.emptyText') }}</p>
+      <button type="button" class="with-icon" @click="openMeasure()"><AppIcon name="add" :size="20" /> {{ t('list.add') }}</button>
+      <p class="small">{{ t('list.chooseCat') }}</p>
       <ul class="chips">
         <li v-for="c in sortedCategories" :key="c.id">
           <button type="button" class="secondary" @click="openMeasure({ categoryId: c.id })">{{ c.name }}</button>
@@ -45,7 +46,7 @@ registerShare({ groups: () => toShareGroups(groups.value), enabled: () => shownC
       </ul>
     </div>
 
-    <p v-else-if="!groups.length" class="empty">Aucune mesure ne correspond à « {{ query }} ».</p>
+    <p v-else-if="!groups.length" class="empty">{{ t('list.noMatch', { q: query }) }}</p>
 
     <div v-for="group in groups" :key="group.category.id" class="group">
       <div class="group__head">
@@ -53,8 +54,8 @@ registerShare({ groups: () => toShareGroups(groups.value), enabled: () => shownC
         <button
           type="button"
           class="icon"
-          :title="`Ajouter dans ${group.category.name}`"
-          :aria-label="`Ajouter une mesure dans ${group.category.name}`"
+          :title="t('list.addIn', { name: group.category.name })"
+          :aria-label="t('list.addInAria', { name: group.category.name })"
           @click="openMeasure({ categoryId: group.category.id })"
         >
           <AppIcon name="add" :size="20" />
@@ -65,8 +66,8 @@ registerShare({ groups: () => toShareGroups(groups.value), enabled: () => shownC
           <article class="measure card">
             <header>
               <h3>{{ m.name }}</h3>
-              <span v-if="group.category.person && SEXES[m.sex]" class="tag">{{ SEXES[m.sex] }}</span>
-              <button type="button" class="icon" :title="`Modifier ${m.name}`" :aria-label="`Modifier ${m.name}`" @click="openMeasure({ id: m.id })">
+              <span v-if="group.category.person && sexLabel(m.sex)" class="tag">{{ sexLabel(m.sex) }}</span>
+              <button type="button" class="icon" :title="t('list.edit', { name: m.name })" :aria-label="t('list.edit', { name: m.name })" @click="openMeasure({ id: m.id })">
                 <AppIcon name="pencil" :size="18" />
               </button>
             </header>
@@ -83,8 +84,7 @@ registerShare({ groups: () => toShareGroups(groups.value), enabled: () => shownC
     </div>
 
     <p v-if="state.measures.length" class="summary">
-      {{ shownCount }} mesure{{ shownCount > 1 ? 's' : '' }}
-      <template v-if="shownCount !== state.measures.length"> sur {{ state.measures.length }}</template>
+      {{ shownCount === state.measures.length ? t('list.summary', { n: shownCount }) : t('list.summaryOf', { n: shownCount, total: state.measures.length }) }}
     </p>
   </section>
 </template>

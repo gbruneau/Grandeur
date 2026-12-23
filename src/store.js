@@ -2,6 +2,7 @@
 // measures, and the display settings. Lengths are stored in centimetres.
 // Everything is kept in the browser (localStorage), so it survives reloads.
 import { computed, reactive, watch } from 'vue'
+import { allTexts, lang, t } from '@/i18n'
 import { fold } from '@/search'
 import { SHOE_SYSTEMS, showShoe } from '@/shoes'
 import { UNITS, formatLength } from '@/units'
@@ -17,49 +18,75 @@ export function uid() {
   return globalThis.crypto?.randomUUID?.() ?? Date.now().toString(36) + Math.random().toString(36).slice(2)
 }
 
-const HWD = ['Hauteur', 'Largeur', 'Profondeur']
-const OPENING = ['Hauteur intérieure', 'Largeur intérieure', 'Hauteur extérieure', 'Largeur extérieure']
+// The categories offered at first. Each one, and each of its properties, has a
+// key, so its name follows the interface language until the user renames it.
+const HWD = ['height', 'width', 'depth']
+const OPENING = ['inHeight', 'inWidth', 'outHeight', 'outWidth']
+const DEFAULTS = [
+  ['furniture', HWD],
+  ['windows', OPENING],
+  ['doors', OPENING],
+  ['rooms', ['length', 'width', 'ceiling']],
+  ['appliances', HWD],
+  ['beds', ['length', 'width', 'height']],
+  ['rugs', ['length', 'width']],
+  ['frames', ['height', 'width']],
+  // About a person (their measures say woman or man):
+  ['shoes', [['shoeSize', 'shoe'], 'footLength', 'footWidth'], true],
+  ['clothes', [['usualSize', 'text'], 'neck', 'chest', 'waist', 'hips', 'sleeve', 'inseam'], true],
+  ['accessories', ['head', 'wrist', 'finger'], true],
+]
+const CATEGORY_KEYS = DEFAULTS.map(([key]) => key)
+const PROPERTY_KEYS = [...new Set(DEFAULTS.flatMap(([, props]) => props.map((p) => (Array.isArray(p) ? p[0] : p))))]
 
 // What a property holds: a length (default, in cm), a shoe size (stored as the
-// foot length in cm) or free text ("M", "32 × 30").
-export const KINDS = { length: 'Longueur', shoe: 'Pointure', text: 'Texte' }
+// foot length in cm) or free text ("M", "32 × 30"). Names: t(`kind.${kind}`).
+export const KINDS = { length: true, shoe: true, text: true }
 
-/** A property from a name or { name, kind }; kind is stored only when not a length. */
+/** A property from a name or { name, kind, key }; kind is stored only when not a length. */
 function makeProperty(def) {
   const name = (typeof def === 'string' ? def : def?.name ?? '').trim()
   const kind = typeof def === 'object' && def?.kind in KINDS && def.kind !== 'length' ? def.kind : undefined
-  return kind ? { id: uid(), name, kind } : { id: uid(), name }
+  const key = typeof def === 'object' && PROPERTY_KEYS.includes(def?.key) ? def.key : undefined
+  return { id: uid(), name, ...(kind ? { kind } : {}), ...(key ? { key } : {}) }
 }
 
-// Categories about a person (shoes, clothes…): their measures say Femme or Homme.
-const PERSON_CATEGORIES = [
-  ['Chaussures', [{ name: 'Pointure', kind: 'shoe' }, 'Longueur du pied', 'Largeur du pied']],
-  [
-    'Vêtements',
-    [{ name: 'Taille habituelle', kind: 'text' }, 'Tour de cou', 'Tour de poitrine', 'Tour de taille', 'Tour de hanches', 'Longueur de manche', 'Entrejambe'],
-  ],
-  ['Accessoires', ['Tour de tête', 'Tour de poignet', 'Tour de doigt']],
-]
+function defaultProperty(spec) {
+  const [key, kind] = Array.isArray(spec) ? spec : [spec]
+  return makeProperty({ key, kind, name: t(`dprop.${key}`) })
+}
+
+function defaultCategory([key, properties, person]) {
+  return { id: uid(), key, name: t(`dcat.${key}`), ...(person ? { person: true } : {}), properties: properties.map(defaultProperty) }
+}
+
+/** The default key whose name, in any language, is this name. */
+const keyFor = (prefix, keys, name) => keys.find((k) => allTexts(`${prefix}.${k}`).some((n) => sameName(n, name)))
+
+/** Gives keys to categories and properties that still have a default name (data from before keys). */
+function assignKeys(categories) {
+  for (const c of categories) {
+    if (!c.key) {
+      const key = keyFor('dcat', CATEGORY_KEYS, c.name)
+      if (key && !categories.some((x) => x.key === key)) c.key = key
+    }
+    for (const p of c.properties ?? []) if (!p.key) p.key = keyFor('dprop', PROPERTY_KEYS, p.name)
+  }
+}
+
+/** Puts default names in the current language; names the user changed stay. */
+function relabel(categories) {
+  for (const c of categories) {
+    if (c.key && allTexts(`dcat.${c.key}`).some((n) => sameName(n, c.name))) c.name = t(`dcat.${c.key}`)
+    for (const p of c.properties ?? []) {
+      if (p.key && allTexts(`dprop.${p.key}`).some((n) => sameName(n, p.name))) p.name = t(`dprop.${p.key}`)
+    }
+  }
+}
 
 function defaults() {
-  const cat = (name, properties, person = false) => ({
-    id: uid(),
-    name,
-    ...(person ? { person: true } : {}),
-    properties: properties.map(makeProperty),
-  })
   return {
-    categories: [
-      cat('Meubles', HWD),
-      cat('Fenêtres', OPENING),
-      cat('Portes', OPENING),
-      cat('Pièces', ['Longueur', 'Largeur', 'Hauteur sous plafond']),
-      cat('Électroménagers', HWD),
-      cat('Lits et matelas', ['Longueur', 'Largeur', 'Hauteur']),
-      cat('Tapis et rideaux', ['Longueur', 'Largeur']),
-      cat('Cadres et miroirs', ['Hauteur', 'Largeur']),
-      ...PERSON_CATEGORIES.map(([name, properties]) => cat(name, properties, true)),
-    ],
+    categories: DEFAULTS.map(defaultCategory),
     categorySort: 'custom',
     measures: [],
     unit: 'cm', // main display unit
@@ -74,8 +101,9 @@ function load() {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY))
     if (saved && Array.isArray(saved.categories) && Array.isArray(saved.measures)) {
       // Data saved before person categories existed: add the missing ones.
+      assignKeys(saved.categories)
       if (!('shoeSystem' in saved)) {
-        for (const c of defaults().categories) if (c.person && !saved.categories.some((x) => sameName(x.name, c.name))) saved.categories.push(c)
+        for (const c of defaults().categories) if (c.person && !saved.categories.some((x) => x.key === c.key)) saved.categories.push(c)
       }
       return { ...defaults(), ...saved }
     }
@@ -88,6 +116,10 @@ function load() {
 export const state = reactive(load())
 
 watch(state, () => localStorage.setItem(STORAGE_KEY, JSON.stringify(state)), { deep: true })
+
+// Default names follow the interface language.
+relabel(state.categories)
+watch(lang, () => relabel(state.categories))
 
 // ---- Units -------------------------------------------------------------------
 
@@ -123,6 +155,12 @@ export function setUnits({ unit, alsoUnit, inputUnit, shoeSystem }) {
 
 export const findCategory = (id) => state.categories.find((c) => c.id === id)
 
+/** A category by name, or by the same default name in another language. */
+export function findCategoryByName(name) {
+  const key = keyFor('dcat', CATEGORY_KEYS, name)
+  return state.categories.find((c) => sameName(c.name, name)) ?? (key && state.categories.find((c) => c.key === key))
+}
+
 /** Categories in display order: alphabetical, or the custom order. */
 export const sortedCategories = computed(() =>
   state.categorySort === 'alpha' ? [...state.categories].sort(byName) : state.categories,
@@ -133,12 +171,13 @@ export function setCategorySort(mode) {
   state.categorySort = mode
 }
 
-export function addCategory(name, properties = HWD) {
+/** Adds a category, measured at first by height, width and depth. */
+export function addCategory(name) {
   name = name.trim()
   if (!name) return null
   const existing = state.categories.find((c) => sameName(c.name, name))
   if (existing) return existing
-  const category = { id: uid(), name, properties: properties.map(makeProperty) }
+  const category = { id: uid(), name, properties: HWD.map(defaultProperty) }
   state.categories.push(category)
   return category
 }
@@ -315,18 +354,31 @@ export function exportData() {
 
 /**
  * Finds or creates a category (and its properties) by name in a list.
- * Properties are names or { name, kind }.
+ * Properties are names or { name, kind }. A default name in another language
+ * ("Furniture" for "Meubles") finds the same category.
  */
 function ensureCategory(categories, name, propertyDefs, person = false) {
   name = typeof name === 'string' ? name.trim() : ''
   if (!name) return null
-  let category = categories.find((c) => sameName(c.name, name))
-  if (!category) categories.push((category = { id: uid(), name, ...(person ? { person: true } : {}), properties: [] }))
+  const key = keyFor('dcat', CATEGORY_KEYS, name)
+  let category = categories.find((c) => sameName(c.name, name)) ?? (key && categories.find((c) => c.key === key))
+  if (!category) {
+    category = { id: uid(), name, ...(key ? { key } : {}), ...(person ? { person: true } : {}), properties: [] }
+    categories.push(category)
+  }
   for (const def of propertyDefs) {
     const property = makeProperty(def)
-    if (property.name && !category.properties.some((x) => sameName(x.name, property.name))) category.properties.push(property)
+    property.key = keyFor('dprop', PROPERTY_KEYS, property.name)
+    if (!property.key) delete property.key
+    if (property.name && !findProperty(category, property.name)) category.properties.push(property)
   }
   return category
+}
+
+/** A category's property by name, or by the same default name in another language. */
+function findProperty(category, name) {
+  const key = keyFor('dprop', PROPERTY_KEYS, name)
+  return category.properties.find((p) => sameName(p.name, name)) ?? (key && category.properties.find((p) => p.key === key))
 }
 
 /**
@@ -344,7 +396,7 @@ export function measuresFrom(list, categories) {
     if (!name || !category) continue
     const byId = {}
     for (const [pName, v] of Object.entries(values)) {
-      const property = category.properties.find((p) => sameName(p.name, pName))
+      const property = findProperty(category, pName)
       const value = cleanValue(v)
       if (!property || value == null) continue
       if ((property.kind === 'text') === (typeof value === 'string')) byId[property.id] = value
@@ -368,11 +420,12 @@ export function measuresFrom(list, categories) {
  */
 export function importData(data) {
   if (!data || typeof data !== 'object' || !Array.isArray(data.categories) || !Array.isArray(data.measures)) {
-    throw new Error('Ce fichier n’est pas une sauvegarde Grandeur.')
+    throw new Error(t('backup.wrongFile'))
   }
   const categories = []
   for (const c of data.categories) ensureCategory(categories, c?.name ?? c, Array.isArray(c?.properties) ? c.properties : [], !!c?.person)
   const measures = measuresFrom(data.measures, categories)
+  relabel(categories)
   state.categories = categories
   state.measures = measures
   state.categorySort = data.categorySort === 'alpha' ? 'alpha' : 'custom'
@@ -387,6 +440,7 @@ export function importData(data) {
  */
 export function addReceived(list) {
   const fresh = measuresFrom(list, state.categories)
+  relabel(state.categories)
   let added = 0
   for (const m of fresh) {
     if (state.measures.some((x) => x.categoryId === m.categoryId && sameName(x.name, m.name))) continue
@@ -394,4 +448,10 @@ export function addReceived(list) {
     added++
   }
   return { added, skipped: fresh.length - added }
+}
+
+/** A default category or property name, said in the current language ("Ventanas" → "Fenêtres"). */
+export function localName(kind, name) {
+  const key = kind === 'category' ? keyFor('dcat', CATEGORY_KEYS, name) : keyFor('dprop', PROPERTY_KEYS, name)
+  return key ? t(`${kind === 'category' ? 'dcat' : 'dprop'}.${key}`) : name
 }

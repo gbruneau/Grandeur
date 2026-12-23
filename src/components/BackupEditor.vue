@@ -1,5 +1,6 @@
 <script setup>
 import { ref } from 'vue'
+import { t } from '@/i18n'
 import { exportData, importData, state } from '@/store'
 
 const fileInput = ref(null)
@@ -22,7 +23,7 @@ function download() {
   a.click()
   a.remove()
   setTimeout(() => URL.revokeObjectURL(url), 1000)
-  show(`Exporté : ${state.measures.length} mesure(s) et ${state.categories.length} catégories.`)
+  show(t('backup.exported', { m: state.measures.length, c: state.categories.length }))
 }
 
 async function load(event) {
@@ -33,14 +34,14 @@ async function load(event) {
   try {
     data = JSON.parse(await file.text())
   } catch {
-    show('Ce fichier n’est pas un fichier JSON valide.', true)
+    show(t('backup.badJson'), true)
     return
   }
   const n = Array.isArray(data?.measures) ? data.measures.length : 0
-  if (!confirm(`Remplacer vos ${state.measures.length} mesure(s) et vos catégories par celles du fichier (${n} mesure(s)) ?`)) return
+  if (!confirm(t('backup.confirm', { cur: state.measures.length, n }))) return
   try {
     const r = importData(data)
-    show(`Importé : ${r.measures} mesure(s) et ${r.categories} catégories.`)
+    show(t('backup.imported', { m: r.measures, c: r.categories }))
   } catch (e) {
     show(e.message, true)
   }
@@ -49,19 +50,14 @@ async function load(event) {
 
 <template>
   <section class="card">
-    <h3>Exporter</h3>
-    <p class="hint">
-      Enregistre vos mesures, vos catégories (avec ce qu’on y mesure) et vos unités dans un fichier JSON.
-      Utile comme sauvegarde, ou pour tout copier sur un autre appareil. Les longueurs y sont en centimètres.
-    </p>
-    <button @click="download">Exporter</button>
+    <h3>{{ t('backup.export') }}</h3>
+    <p class="hint">{{ t('backup.exportHint') }}</p>
+    <button @click="download">{{ t('backup.export') }}</button>
 
-    <h3>Importer</h3>
-    <p class="hint">
-      Remplace vos mesures, vos catégories et vos unités par celles d’un fichier exporté.
-    </p>
+    <h3>{{ t('backup.import') }}</h3>
+    <p class="hint">{{ t('backup.importHint') }}</p>
     <input ref="fileInput" type="file" accept=".json,application/json" hidden @change="load" />
-    <button class="secondary" @click="fileInput.click()">Importer un fichier…</button>
+    <button class="secondary" @click="fileInput.click()">{{ t('backup.importBtn') }}</button>
 
     <p v-if="message" class="message" :class="{ error }" role="status">{{ message }}</p>
   </section>

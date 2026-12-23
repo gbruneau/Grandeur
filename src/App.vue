@@ -4,6 +4,7 @@ import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 import AppIcon from '@/components/AppIcon.vue'
 import MeasureDialog from '@/components/MeasureDialog.vue'
 import ShareBox from '@/components/ShareBox.vue'
+import { t } from '@/i18n'
 import { isDark, toggleTheme } from '@/theme'
 import { canShare, measureDialog, openMeasure, shareOpen, shareSource } from '@/toolbar'
 
@@ -23,15 +24,15 @@ function closeMeasure(how) {
 
 <template>
   <header class="top">
-    <nav class="bar" aria-label="Barre d’outils">
+    <nav class="bar" :aria-label="t('nav.toolbar')">
       <div class="side">
         <RouterLink to="/" class="logo" title="Grandeur" aria-label="Grandeur">
           <img src="/favicon.svg" alt="" width="36" height="36" />
         </RouterLink>
-        <button type="button" class="round" title="Nouvelle mesure" aria-label="Nouvelle mesure" @click="openMeasure()">
+        <button type="button" class="round" :title="t('nav.new')" :aria-label="t('nav.new')" @click="openMeasure()">
           <AppIcon name="add" :size="26" />
         </button>
-        <RouterLink to="/" class="round" :class="{ active: route.path === '/' }" title="Mes mesures" aria-label="Mes mesures">
+        <RouterLink to="/" class="round" :class="{ active: route.path === '/' }" :title="t('nav.mine')" :aria-label="t('nav.mine')">
           <AppIcon name="ruler" />
         </RouterLink>
       </div>
@@ -39,25 +40,25 @@ function closeMeasure(how) {
         <button
           type="button"
           class="round"
-          :title="isDark ? 'Passer au mode clair' : 'Passer au mode sombre'"
-          :aria-label="isDark ? 'Passer au mode clair' : 'Passer au mode sombre'"
+          :title="isDark ? t('nav.light') : t('nav.dark')"
+          :aria-label="isDark ? t('nav.light') : t('nav.dark')"
           @click="toggleTheme"
         >
           <!-- Sun in dark mode (to go light), moon in light mode (to go dark). -->
           <AppIcon :name="isDark ? 'sun' : 'moon'" />
         </button>
-        <RouterLink to="/aide" class="round" :class="{ active: on('/aide') || on('/a-propos') }" title="Aide" aria-label="Aide">
+        <RouterLink to="/aide" class="round" :class="{ active: on('/aide') || on('/a-propos') }" :title="t('nav.help')" :aria-label="t('nav.help')">
           <AppIcon name="help" />
         </RouterLink>
-        <RouterLink to="/reglages" class="round" :class="{ active: on('/reglages') }" title="Réglages" aria-label="Réglages">
+        <RouterLink to="/reglages" class="round" :class="{ active: on('/reglages') }" :title="t('nav.settings')" :aria-label="t('nav.settings')">
           <AppIcon name="gear" />
         </RouterLink>
         <button
           type="button"
           class="round"
           :class="{ active: shareOpen }"
-          :title="shareSource?.reply ? 'Renvoyer ces mesures' : 'Partager mes mesures'"
-          :aria-label="shareSource?.reply ? 'Renvoyer ces mesures' : 'Partager mes mesures'"
+          :title="shareSource?.reply ? t('nav.reply') : t('nav.share')"
+          :aria-label="shareSource?.reply ? t('nav.reply') : t('nav.share')"
           :aria-expanded="shareOpen"
           :disabled="!canShare"
           @click="shareOpen = !shareOpen"
@@ -73,9 +74,9 @@ function closeMeasure(how) {
     <RouterView />
   </main>
   <footer class="bottom">
-    <RouterLink to="/aide">Aide</RouterLink>
+    <RouterLink to="/aide">{{ t('nav.help') }}</RouterLink>
     <span aria-hidden="true">·</span>
-    <RouterLink to="/a-propos">À propos</RouterLink>
+    <RouterLink to="/a-propos">{{ t('nav.about') }}</RouterLink>
   </footer>
 </template>
 

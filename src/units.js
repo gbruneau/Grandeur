@@ -5,22 +5,22 @@
 // A number without a unit uses the default unit, except right after metres
 // (then centimetres) or feet (then inches).
 
-export const UNITS = {
-  cm: { label: 'Centimètres (cm)', short: 'cm' },
-  m: { label: 'Mètres (m)', short: 'm' },
-  mm: { label: 'Millimètres (mm)', short: 'mm' },
-  po: { label: 'Pouces (po)', short: 'po' },
-  pi: { label: 'Pieds et pouces (pi po)', short: 'pi' },
-}
+import { numberLocale, t } from '@/i18n'
+
+// Unit keys (inches and feet keep their French keys: po, pi). Their names and
+// abbreviations come from the current language: "po" / "in" / "pulg".
+export const UNITS = { cm: {}, m: {}, mm: {}, po: {}, pi: {} }
+export const unitLabel = (unit) => t(`unit.label.${unit}`)
+export const unitShort = (unit) => (unit === 'po' ? t('unit.in') : unit === 'pi' ? t('unit.ft', { n: 2 }) : unit)
 
 const CM_PER = { mm: 0.1, cm: 1, m: 100, po: 2.54, pi: 30.48 }
 
 const UNIT_WORDS = [
-  ['mm', /^(mm|millim[eè]tres?)$/],
-  ['cm', /^(cm|centim[eè]tres?)$/],
-  ['m', /^(m|m[eè]tres?)$/],
-  ['po', /^(po|pouces?|in|inch|inches|")$/],
-  ['pi', /^(pi|pieds?|ft|feet|foot|')$/],
+  ['mm', /^(mm|mil[ií]m[eè]t(re|ro)s?|millimet(er|re)s?)$/],
+  ['cm', /^(cm|cent[ií]m[eè]t(re|ro)s?|centimet(er|re)s?)$/],
+  ['m', /^(m|m[eè]t(re|ro)s?|meters?)$/],
+  ['po', /^(po|pouces?|in|inch|inches|pulg|pulgadas?|")$/],
+  ['pi', /^(pi|pieds?|ft|feet|foot|pies?|')$/],
 ]
 
 const FRACTIONS = { '½': ' 1/2', '¼': ' 1/4', '¾': ' 3/4', '⅛': ' 1/8', '⅜': ' 3/8', '⅝': ' 5/8', '⅞': ' 7/8' }
@@ -41,11 +41,12 @@ export function parseLength(text, defaultUnit = 'cm') {
     .replace(/[″“”]/g, '"')
     .replace(/[′’‘`]/g, "'")
     .replace(/(\d),(\d)/g, '$1.$2')
+    .replace(/([a-zà-ÿ])\./g, '$1') // "pulg." → "pulg"
     .trim()
   if (!s) return null
 
   // number: "12 1/2", "1/2", "12", "12.5" (longest forms first)
-  const token = /\s*(\d+\s+\d+\/\d+|\d+\/\d+|\d+(?:\.\d+)?|\.\d+)\s*([a-zèé]+|"|')?\s*/y
+  const token = /\s*(\d+\s+\d+\/\d+|\d+\/\d+|\d+(?:\.\d+)?|\.\d+)\s*([a-zà-ÿ]+|"|')?\s*/y
   let total = 0
   let previous = null
   let count = 0
@@ -73,7 +74,7 @@ export function parseLength(text, defaultUnit = 'cm') {
   return count ? Math.round(total * 1000) / 1000 : NaN
 }
 
-const fr = (n, digits) => n.toLocaleString('fr-CA', { maximumFractionDigits: digits, useGrouping: false })
+const num = (n, digits) => n.toLocaleString(numberLocale.value, { maximumFractionDigits: digits, useGrouping: false })
 
 /** Whole inches plus the nearest 1/16, as "36 1/2". */
 function inches(totalInches) {
@@ -88,27 +89,29 @@ function inches(totalInches) {
   return { whole, fraction: num ? `${num}/${den}` : '' }
 }
 
-/** Centimetres → text in a unit ("120,5 cm", "47 1/2 po", "3 pi 11 1/2 po"). */
+/** Centimetres → text in a unit, in the current language ("120,5 cm", "47 1/2 po", "3 ft 11 1/2 in"). */
 export function formatLength(cm, unit = 'cm') {
   if (cm == null || !Number.isFinite(cm)) return ''
   switch (unit) {
     case 'm':
-      return `${fr(cm / 100, 3)} m`
+      return `${num(cm / 100, 3)} m`
     case 'mm':
-      return `${fr(cm * 10, 0)} mm`
+      return `${num(cm * 10, 0)} mm`
     case 'po': {
       const { whole, fraction } = inches(cm / 2.54)
-      return `${[whole || (fraction ? '' : '0'), fraction].filter(Boolean).join(' ')} po`
+      return `${[whole || (fraction ? '' : '0'), fraction].filter(Boolean).join(' ')} ${t('unit.in')}`
     }
     case 'pi': {
       const total = inches(cm / 2.54)
       const feet = Math.floor(total.whole / 12)
       const rest = total.whole % 12
       const restText = [rest || (total.fraction ? '' : '0'), total.fraction].filter(Boolean).join(' ')
-      if (!feet) return `${restText} po`
-      return rest || total.fraction ? `${feet} pi ${restText} po` : `${feet} pi`
+      const inch = t('unit.in')
+      const ft = t('unit.ft', { n: feet })
+      if (!feet) return `${restText} ${inch}`
+      return rest || total.fraction ? `${feet} ${ft} ${restText} ${inch}` : `${feet} ${ft}`
     }
     default:
-      return `${fr(cm, 1)} cm`
+      return `${num(cm, 1)} cm`
   }
 }

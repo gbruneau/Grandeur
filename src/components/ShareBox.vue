@@ -4,6 +4,7 @@
 // A native modal <dialog>: Escape, the × and a tap outside close it.
 import { onMounted, ref } from 'vue'
 import AppIcon from '@/components/AppIcon.vue'
+import { t } from '@/i18n'
 import { MESSAGE_MAX, copyText, shareLink } from '@/share'
 import { shareOpen, shareSource } from '@/toolbar'
 
@@ -43,7 +44,7 @@ async function makeLink() {
 async function send() {
   try {
     const text = message.value.trim()
-    await navigator.share({ title: 'Mesures', ...(text ? { text } : {}), url: link.value })
+    await navigator.share({ title: t('share.title'), ...(text ? { text } : {}), url: link.value })
   } catch {
     // Cancelled by the user: nothing to do.
   }
@@ -59,42 +60,42 @@ function selectAll(event) {
     <div class="dialog__head">
       <h2 id="share-title" class="with-icon">
         <AppIcon name="share" :size="20" />
-        {{ shareSource?.reply ? 'Renvoyer ces mesures' : 'Partager mes mesures' }}
+        {{ shareSource?.reply ? t('nav.reply') : t('nav.share') }}
       </h2>
-      <button type="button" class="dialog__x" title="Fermer" aria-label="Fermer" @click="close">
+      <button type="button" class="dialog__x" :title="t('common.close')" :aria-label="t('common.close')" @click="close">
         <AppIcon name="close" :size="20" />
       </button>
     </div>
     <form @submit.prevent="makeLink">
-      <label class="share-box__label" for="share-message">Message (facultatif)</label>
+      <label class="share-box__label" for="share-message">{{ t('share.messageLabel') }}</label>
       <textarea
         id="share-message"
         ref="messageInput"
         v-model="message"
         rows="2"
         :maxlength="MESSAGE_MAX"
-        placeholder="Ex. : Les mesures du salon, pour le divan."
+        :placeholder="t('share.placeholder')"
         @input="link = ''"
       />
       <p class="share-box__count">{{ message.length }} / {{ MESSAGE_MAX }}</p>
       <div v-if="!link" class="share-box__actions">
-        <button type="submit" class="with-icon"><AppIcon name="link" :size="18" /> Copier le lien</button>
-        <button type="button" class="secondary" @click="close">Annuler</button>
+        <button type="submit" class="with-icon"><AppIcon name="link" :size="18" /> {{ t('share.copy') }}</button>
+        <button type="button" class="secondary" @click="close">{{ t('common.cancel') }}</button>
       </div>
     </form>
 
-    <p v-if="failed" class="share-box__msg error" role="status">Impossible de créer le lien dans ce navigateur.</p>
+    <p v-if="failed" class="share-box__msg error" role="status">{{ t('share.failed') }}</p>
     <template v-else-if="link">
       <p class="share-box__msg" role="status">
         <AppIcon name="checkbox" :size="18" />
-        {{ copied ? 'Lien copié dans le presse-papiers. Collez-le dans un message.' : 'Copiez ce lien et envoyez-le :' }}
+        {{ copied ? t('share.copied') : t('share.copyThis') }}
       </p>
-      <input class="share-box__link" :value="link" readonly aria-label="Lien de partage" @focus="selectAll" />
+      <input class="share-box__link" :value="link" readonly :aria-label="t('share.linkAria')" @focus="selectAll" />
       <div class="share-box__actions">
         <button v-if="canSend" type="button" class="with-icon" @click="send">
-          <AppIcon name="share" :size="18" /> Envoyer…
+          <AppIcon name="share" :size="18" /> {{ t('share.send') }}
         </button>
-        <button type="button" class="secondary" @click="close">Fermer</button>
+        <button type="button" class="secondary" @click="close">{{ t('common.close') }}</button>
       </div>
     </template>
   </dialog>

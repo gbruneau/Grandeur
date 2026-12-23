@@ -1,6 +1,6 @@
 # Grandeur
 
-A French app to keep measurements at hand while shopping: furniture, windows,
+An app (French, English, Spanish) to keep measurements at hand while shopping: furniture, windows,
 doors, rooms… Each category defines what is measured (e.g. Meubles: hauteur,
 largeur, profondeur; Fenêtres and Portes: inside and outside height and
 width). Lengths are stored in centimetres and shown in the user's units.
@@ -10,8 +10,8 @@ the browser's localStorage. Installable (PWA) and works offline.
 It was built from the Épicerie app (`/gbdata/Dev/épicerie`) and shares its
 layout, toolbar, share dialog, theme and conventions.
 
-- Planned live address: https://grandeur.guybruneau.app (Cloudflare Workers
-  static assets, see `wrangler.jsonc`). Not published yet.
+- Live at https://grandeur.guybruneau.app (Cloudflare Workers static assets,
+  see `wrangler.jsonc`). Repo: github.com/gbruneau/Grandeur.
 - The owner works remotely from an Android phone: send screenshots of visible
   changes, and test at phone width (360–390 px) first.
 
@@ -40,23 +40,25 @@ is no unit test suite; changes are verified in a browser (headless Chrome).
 
 | Path | What it is |
 | --- | --- |
-| `src/units.js` | `parseLength(text, defaultUnit)` → cm (null if empty, NaN if unreadable): comma decimals, fractions (`1/2`, `½`), mm/cm/m/po/pi, `'` and `"`, compounds like `1 m 20` or `3' 11"`. `formatLength(cm, unit)` formats in fr-CA; inches round to 1/16. |
-| `src/shoes.js` | Adult shoe sizes. Stored as foot length in cm; `sizeFrom`/`footFrom` convert to US (men = UK + 1, women = UK + 2.5), EU (1.5 × last) and UK (3 × last in − 25), last = foot + 1.5 cm. `parseShoe(text, sex, preferred)` reads "9 ½", "US 10", "EU 42", "26,5 cm"; `showShoe` gives "US 9 · EU 42 · UK 8". |
-| `src/store.js` | The data: categories (each with its `properties`; `person: true` for Chaussures, Vêtements, Accessoires), measures (`values: { propertyId: cm or text }`, `sex` 'f'/'h'/''), sort mode, units, preferred shoe system. Property `kind`: length (default, omitted), `shoe` (foot length cm) or `text`. Reactive, saved to localStorage key `grandeur:v1`. All mutations go through its exported functions. |
+| `src/i18n.js` | Languages fr/en/es. `t(key, params)` for text, `tm(key)` for structured content (Help). Choice in Settings › Préférences (key `grandeur:lang`); automatic = device language, English for any other. Missing text falls back to English. French typography (no-break spaces before `: ; ? !` and inside « ») is added automatically. |
+| `src/locales/` | `fr.js`, `en.js`, `es.js`: every user-facing text, same keys in each. Values may be functions of params (plurals). |
+| `src/units.js` | `parseLength(text, defaultUnit)` → cm (null if empty, NaN if unreadable): comma decimals, fractions (`1/2`, `½`), mm/cm/m/po/pi, `'` and `"`, compounds like `1 m 20` or `3' 11"`. `formatLength(cm, unit)` formats in the current language (po/pi, in/ft, pulg/pies); inches round to 1/16. Parsing accepts the unit words of all three languages. |
+| `src/shoes.js` | Adult shoe sizes. Stored as foot length in cm; `sizeFrom`/`footFrom` convert to US (men = UK + 1, women = UK + 2.5), EU (1.5 × last) and UK (3 × last in − 25), last = foot + 1.5 cm. `parseShoe(text, sex, preferred)` reads "9 ½", "US 10", "EU 42", "26,5 cm"; `showShoe` gives "US 9 · EU 42 · UK 8". `parseShoe` errors are message keys (`shoe.err.*`). |
+| `src/store.js` | The data: categories (each with its `properties`; `person: true` for Chaussures, Vêtements, Accessoires), measures (`values: { propertyId: cm or text }`, `sex` 'f'/'h'/''), sort mode, units, preferred shoe system. Property `kind`: length (default, omitted), `shoe` (foot length cm) or `text`. Default categories and properties carry a `key` (`dcat.*`, `dprop.*`): their names follow the language until the user renames them (`relabel`), and a default name in any language matches the same category (sharing, import). Reactive, saved to localStorage key `grandeur:v1`. All mutations go through its exported functions. |
 | `src/search.js` | Forgiving French matching: `fold()` drops case, accents, œ/æ, punctuation. Also used by `sameName` to detect duplicates. |
 | `src/share.js` | Share links: measures + optional message → JSON → deflate-raw → base64url in `#/partage?l=…`. Categories and properties travel by name. |
 | `src/toolbar.js` | Header toolbar state: `registerShare()` (what Share shares) and `openMeasure()` (the measure dialog). |
 | `src/theme.js` | Light/dark toggle (`data-theme` on `<html>`, key `grandeur:theme`). `index.html` applies it before the app loads. |
-| `src/views/` | `MeasuresView` (my measures), `SharedView` (measures received by link, can be added to mine), `SettingsView` (tabs Catégories / Unités / Sauvegarde), `InfoView` (Aide / À propos). |
+| `src/views/` | `MeasuresView` (my measures), `SharedView` (measures received by link, can be added to mine), `SettingsView` (tabs Catégories / Préférences / Sauvegarde; routes stay `categories`, `unites`, `sauvegarde`), `InfoView` (Aide / À propos). |
 | `src/components/` | `AppIcon` (the single icon set), `MeasureDialog` and `ShareBox` (modal `<dialog>`s), `LengthInput` (one length field with a live hint), the Settings editors, `HelpPanel`, `AboutPanel`. |
 | `src/assets/main.css` | Colour variables (light + dark), shared classes (`.card`, `.dialog`, `button.secondary`…). |
 | `public/` | Favicon (SVG ruler), icons, `manifest.webmanifest`, `sw.js`, `_headers` (Cloudflare caching). |
 
 ## Conventions
 
-- **All user-facing text is in French** (Québec usage). Use French quotes with
-  no-break spaces (`« … »`) and typographic apostrophes (’) in prose. Code
-  comments are in English.
+- **All user-facing text goes through `t()`** with its key in all three
+  `src/locales` files; never write text directly in a component. French is
+  Québec usage with « … » and ’. Code comments are in English.
 - **Lengths are always stored in centimetres** (rounded to 0.001). Only display
   and parsing depend on the user's units. Never store a formatted string.
 - Body measurements (person categories) are shown in inches, never feet.
