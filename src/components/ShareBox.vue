@@ -106,6 +106,12 @@ function selectAll(event) {
 </template>
 
 <style scoped>
+/* Open just below the toolbar, near the share button, rather than centred. */
+.share-box {
+  margin: 4.25rem auto auto;
+  max-height: calc(100dvh - 5.25rem);
+  overflow-y: auto;
+}
 h2 :deep(svg) {
   color: var(--accent);
 }
