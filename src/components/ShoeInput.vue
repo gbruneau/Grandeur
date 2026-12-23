@@ -1,0 +1,63 @@
+<script setup>
+// A shoe size field: accepts "9", "9 ½", "US 10", "EU 42", "UK 8" or a foot
+// length ("26,5 cm"), and shows below the size in every system.
+import { computed } from 'vue'
+import { state } from '@/store'
+import { SHOE_SYSTEMS, parseShoe, showShoe } from '@/shoes'
+
+const text = defineModel({ type: String, default: '' })
+const props = defineProps({
+  id: { type: String, required: true },
+  label: { type: String, required: true },
+  sex: { type: String, default: '' },
+})
+
+const result = computed(() => parseShoe(text.value, props.sex, state.shoeSystem))
+const invalid = computed(() => !!result.value?.error)
+const example = computed(() => (state.shoeSystem === 'eu' ? 'ex. 42, US 9, 26,5 cm' : `ex. ${SHOE_SYSTEMS[state.shoeSystem].short} 9, EU 42, 26,5 cm`))
+</script>
+
+<template>
+  <div class="length">
+    <label :for="id">{{ label }}</label>
+    <input
+      :id="id"
+      v-model="text"
+      inputmode="text"
+      autocomplete="off"
+      :placeholder="example"
+      :aria-invalid="invalid"
+      :aria-describedby="id + '-hint'"
+      :class="{ invalid }"
+    />
+    <p :id="id + '-hint'" class="hint" :class="{ error: invalid }">
+      <template v-if="invalid">{{ result.error }}</template>
+      <template v-else-if="result">≈ {{ showShoe(result.foot, result.sex, state.shoeSystem) }}</template>
+      <template v-else>Un nombre seul : pointure {{ SHOE_SYSTEMS[state.shoeSystem].short }} (EU à partir de 30).</template>
+    </p>
+  </div>
+</template>
+
+<style scoped>
+label {
+  display: block;
+  margin-bottom: 0.2rem;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+input {
+  width: 100%;
+}
+input.invalid {
+  border-color: var(--danger);
+}
+.hint {
+  margin: 0.2rem 0 0;
+  min-height: 1.2rem;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.hint.error {
+  color: var(--danger);
+}
+</style>

@@ -4,6 +4,8 @@
 import { computed, onMounted, ref } from 'vue'
 import AppIcon from '@/components/AppIcon.vue'
 import LengthInput from '@/components/LengthInput.vue'
+import ShoeInput from '@/components/ShoeInput.vue'
+import { SEXES, SHOE_SYSTEMS, formatSize, parseShoe, sizeFrom } from '@/shoes'
 import { deleteMeasure, findCategory, findMeasure, sameName, saveMeasure, sortedCategories, state } from '@/store'
 import { formatLength, parseLength } from '@/units'
 
@@ -19,6 +21,7 @@ const nameInput = ref(null)
 
 const name = ref(existing?.name ?? '')
 const note = ref(existing?.note ?? '')
+const sex = ref(existing?.sex ?? '')
 const categoryId = ref(
   existing?.categoryId ?? (findCategory(props.categoryId) ? props.categoryId : sortedCategories.value[0]?.id ?? ''),
 )
@@ -30,11 +33,16 @@ const texts = ref({})
 const original = {} // text shown at first → exact stored value, kept if untouched
 if (existing) {
   for (const p of findCategory(existing.categoryId)?.properties ?? []) {
-    const cm = existing.values[p.id]
-    if (cm == null) continue
-    const text = formatLength(cm, state.unit)
+    const value = existing.values[p.id]
+    if (value == null) continue
+    let text
+    if (p.kind === 'text') text = String(value)
+    else if (p.kind === 'shoe') {
+      const system = state.shoeSystem === 'na' && !existing.sex ? 'eu' : state.shoeSystem
+      text = `${SHOE_SYSTEMS[system].short} ${formatSize(sizeFrom(value, system, existing.sex))}`
+    } else text = formatLength(value, state.unit)
     texts.value[p.name] = text
-    original[p.name] = { text, cm }
+    original[p.name] = { text, value, sex: existing.sex ?? '' }
   }
 }
 
@@ -47,14 +55,20 @@ const setText = (property, value) => {
   texts.value[key] = value
 }
 
-const cmFor = (property) => {
+/** The value to save: cm, text, null (empty) or NaN (not understood). */
+const valueFor = (property) => {
   const text = textFor(property)
+  if (property.kind === 'text') return text.trim() || null
   const kept = Object.entries(original).find(([k]) => sameName(k, property.name))?.[1]
-  if (kept && kept.text === text) return kept.cm
+  if (kept && kept.text === text && (property.kind !== 'shoe' || kept.sex === sex.value)) return kept.value
+  if (property.kind === 'shoe') {
+    const r = parseShoe(text, sex.value, state.shoeSystem)
+    return r == null ? null : r.error ? NaN : r.foot
+  }
   return parseLength(text, state.inputUnit)
 }
 
-const invalid = computed(() => (category.value?.properties ?? []).some((p) => Number.isNaN(cmFor(p))))
+const invalid = computed(() => (category.value?.properties ?? []).some((p) => Number.isNaN(valueFor(p))))
 const canSave = computed(() => name.value.trim() && category.value && !invalid.value)
 
 onMounted(() => {
@@ -65,8 +79,8 @@ onMounted(() => {
 function save() {
   if (!canSave.value) return
   const values = {}
-  for (const p of category.value.properties) values[p.id] = cmFor(p)
-  saveMeasure({ id: existing?.id, name: name.value, categoryId: categoryId.value, values, note: note.value })
+  for (const p of category.value.properties) values[p.id] = valueFor(p)
+  saveMeasure({ id: existing?.id, name: name.value, categoryId: categoryId.value, values, note: note.value, sex: sex.value })
   emit('close', 'saved')
 }
 
@@ -98,7 +112,13 @@ function backdrop(event) {
       <div class="two">
         <div>
           <label for="measure-name">Nom</label>
-          <input id="measure-name" ref="nameInput" v-model="name" autocomplete="off" placeholder="ex. Fenêtre de la cuisine" />
+          <input
+            id="measure-name"
+            ref="nameInput"
+            v-model="name"
+            autocomplete="off"
+            :placeholder="category?.person ? 'ex. Marie' : 'ex. Fenêtre de la cuisine'"
+          />
         </div>
         <div>
           <label for="measure-category">Catégorie</label>
@@ -108,16 +128,44 @@ function backdrop(event) {
         </div>
       </div>
 
+      <fieldset v-if="category?.person" class="sex">
+        <legend>Pour</legend>
+        <label v-for="(label, key) in SEXES" :key="key">
+          <input v-model="sex" type="radio" name="measure-sex" :value="key" /> {{ label }}
+        </label>
+        <label><input v-model="sex" type="radio" name="measure-sex" value="" /> Non précisé</label>
+      </fieldset>
+
       <fieldset v-if="category?.properties.length" class="fields">
         <legend class="visually-hidden">Mesures</legend>
-        <LengthInput
-          v-for="p in category.properties"
-          :id="'m-' + p.id"
-          :key="p.id"
-          :label="p.name"
-          :model-value="textFor(p)"
-          @update:model-value="setText(p, $event)"
-        />
+        <template v-for="p in category.properties" :key="p.id">
+          <ShoeInput
+            v-if="p.kind === 'shoe'"
+            :id="'m-' + p.id"
+            :label="p.name"
+            :sex="sex"
+            :model-value="textFor(p)"
+            @update:model-value="setText(p, $event)"
+          />
+          <div v-else-if="p.kind === 'text'" class="text-field">
+            <label :for="'m-' + p.id">{{ p.name }}</label>
+            <input
+              :id="'m-' + p.id"
+              autocomplete="off"
+              placeholder="ex. M, 10, 32 × 30"
+              :value="textFor(p)"
+              @input="setText(p, $event.target.value)"
+            />
+          </div>
+          <LengthInput
+            v-else
+            :id="'m-' + p.id"
+            :label="p.name"
+            :body="!!category.person"
+            :model-value="textFor(p)"
+            @update:model-value="setText(p, $event)"
+          />
+        </template>
       </fieldset>
       <p v-else class="empty-props">
         Cette catégorie n’a rien à mesurer. Ajoutez des mesures (hauteur, largeur…) dans Réglages, Catégories.
@@ -179,6 +227,37 @@ textarea {
   border: 1px solid var(--line);
   border-radius: 10px;
   background: color-mix(in srgb, var(--accent) 5%, var(--surface));
+}
+.sex {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 1rem;
+  border: none;
+  padding: 0;
+  margin: 0 0 0.9rem;
+}
+.sex legend {
+  float: left;
+  margin-right: 0.4rem;
+  padding: 0;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+.sex label {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0;
+  font-weight: 400;
+  font-size: 1rem;
+  cursor: pointer;
+}
+.sex input {
+  width: auto;
+}
+.text-field {
+  margin-bottom: 1.2rem;
 }
 .empty-props {
   font-size: 0.85rem;

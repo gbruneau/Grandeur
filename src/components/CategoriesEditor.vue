@@ -3,6 +3,7 @@ import AppIcon from '@/components/AppIcon.vue'
 import { onBeforeUnmount, ref } from 'vue'
 import {
   addCategory,
+  KINDS,
   addProperty,
   deleteCategory,
   deleteProperty,
@@ -13,6 +14,7 @@ import {
   propertyUse,
   renameCategory,
   renameProperty,
+  setPerson,
   setCategorySort,
   sortedCategories,
   state,
@@ -36,14 +38,19 @@ function remove(category) {
 
 const openId = ref(null)
 const newProperty = ref('')
+const newKind = ref('length')
 
 function toggle(category) {
   openId.value = openId.value === category.id ? null : category.id
   newProperty.value = ''
+  newKind.value = 'length'
 }
 
 function addProp(category) {
-  if (addProperty(category.id, newProperty.value)) newProperty.value = ''
+  if (addProperty(category.id, newProperty.value, newKind.value)) {
+    newProperty.value = ''
+    newKind.value = 'length'
+  }
 }
 
 function renameProp(category, property, event) {
@@ -187,10 +194,15 @@ function keyMove(event, category, delta) {
         </div>
 
         <div v-if="openId === category.id" class="props">
+          <label class="person">
+            <input type="checkbox" :checked="!!category.person" @change="setPerson(category.id, $event.target.checked)" />
+            Mesures d’une personne (femme ou homme)
+          </label>
           <p class="props__title">À mesurer</p>
           <ul>
             <li v-for="(prop, i) in category.properties" :key="prop.id">
               <input :value="prop.name" :aria-label="`Nom de la mesure ${i + 1}`" @change="renameProp(category, prop, $event)" />
+              <span v-if="prop.kind" class="kind">{{ KINDS[prop.kind].toLowerCase() }}</span>
               <button type="button" class="icon" :disabled="i === 0" title="Monter" aria-label="Monter" @click="moveProperty(category.id, prop.id, -1)">
                 <AppIcon name="arrowUp" :size="20" />
               </button>
@@ -212,6 +224,9 @@ function keyMove(event, category, delta) {
           <p v-if="!category.properties.length" class="hint">Rien à mesurer pour l’instant.</p>
           <form class="row" @submit.prevent="addProp(category)">
             <input v-model="newProperty" placeholder="ex. Hauteur du dossier" aria-label="Nouvelle mesure à prendre" />
+            <select v-model="newKind" aria-label="Type de mesure">
+              <option v-for="(label, key) in KINDS" :key="key" :value="key">{{ label }}</option>
+            </select>
             <button type="submit" :disabled="!newProperty.trim()">Ajouter</button>
           </form>
         </div>
@@ -289,6 +304,26 @@ ol > li {
   border-left: 3px solid var(--accent);
   border-radius: 0 8px 8px 0;
   background: color-mix(in srgb, var(--accent) 6%, var(--surface));
+}
+.person {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0 0 0.6rem;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+.kind {
+  margin-right: 0.2rem;
+  padding: 0.05rem 0.45rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  color: var(--muted);
+  border: 1px solid var(--line);
+}
+.props .row select {
+  flex: 0 0 auto;
+  max-width: 7rem;
 }
 .props__title {
   margin: 0 0 0.4rem;

@@ -3,6 +3,7 @@
 // Everything is kept in the browser (localStorage), so it survives reloads.
 import { computed, reactive, watch } from 'vue'
 import { fold } from '@/search'
+import { SHOE_SYSTEMS, showShoe } from '@/shoes'
 import { UNITS, formatLength } from '@/units'
 
 const STORAGE_KEY = 'grandeur:v1'
@@ -19,8 +20,34 @@ export function uid() {
 const HWD = ['Hauteur', 'Largeur', 'Profondeur']
 const OPENING = ['Hauteur intérieure', 'Largeur intérieure', 'Hauteur extérieure', 'Largeur extérieure']
 
+// What a property holds: a length (default, in cm), a shoe size (stored as the
+// foot length in cm) or free text ("M", "32 × 30").
+export const KINDS = { length: 'Longueur', shoe: 'Pointure', text: 'Texte' }
+
+/** A property from a name or { name, kind }; kind is stored only when not a length. */
+function makeProperty(def) {
+  const name = (typeof def === 'string' ? def : def?.name ?? '').trim()
+  const kind = typeof def === 'object' && def?.kind in KINDS && def.kind !== 'length' ? def.kind : undefined
+  return kind ? { id: uid(), name, kind } : { id: uid(), name }
+}
+
+// Categories about a person (shoes, clothes…): their measures say Femme or Homme.
+const PERSON_CATEGORIES = [
+  ['Chaussures', [{ name: 'Pointure', kind: 'shoe' }, 'Longueur du pied', 'Largeur du pied']],
+  [
+    'Vêtements',
+    [{ name: 'Taille habituelle', kind: 'text' }, 'Tour de cou', 'Tour de poitrine', 'Tour de taille', 'Tour de hanches', 'Longueur de manche', 'Entrejambe'],
+  ],
+  ['Accessoires', ['Tour de tête', 'Tour de poignet', 'Tour de doigt']],
+]
+
 function defaults() {
-  const cat = (name, properties) => ({ id: uid(), name, properties: properties.map((p) => ({ id: uid(), name: p })) })
+  const cat = (name, properties, person = false) => ({
+    id: uid(),
+    name,
+    ...(person ? { person: true } : {}),
+    properties: properties.map(makeProperty),
+  })
   return {
     categories: [
       cat('Meubles', HWD),
@@ -31,19 +58,27 @@ function defaults() {
       cat('Lits et matelas', ['Longueur', 'Largeur', 'Hauteur']),
       cat('Tapis et rideaux', ['Longueur', 'Largeur']),
       cat('Cadres et miroirs', ['Hauteur', 'Largeur']),
+      ...PERSON_CATEGORIES.map(([name, properties]) => cat(name, properties, true)),
     ],
     categorySort: 'custom',
     measures: [],
     unit: 'cm', // main display unit
     alsoUnit: 'pi', // second unit shown beside it ('' for none)
     inputUnit: 'cm', // unit of a number typed without one
+    shoeSystem: 'na', // shoe sizes shown first in this system
   }
 }
 
 function load() {
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY))
-    if (saved && Array.isArray(saved.categories) && Array.isArray(saved.measures)) return { ...defaults(), ...saved }
+    if (saved && Array.isArray(saved.categories) && Array.isArray(saved.measures)) {
+      // Data saved before person categories existed: add the missing ones.
+      if (!('shoeSystem' in saved)) {
+        for (const c of defaults().categories) if (c.person && !saved.categories.some((x) => sameName(x.name, c.name))) saved.categories.push(c)
+      }
+      return { ...defaults(), ...saved }
+    }
   } catch {
     // Unreadable data: start again from the defaults.
   }
@@ -56,15 +91,29 @@ watch(state, () => localStorage.setItem(STORAGE_KEY, JSON.stringify(state)), { d
 
 // ---- Units -------------------------------------------------------------------
 
-/** A length in the chosen units: "120 cm · 3 pi 11 1/4 po". */
-export function showLength(cm) {
+/**
+ * A length in the chosen units: "120 cm · 3 pi 11 1/4 po". Body measurements
+ * (person categories) use inches instead of feet: "41 cm · 16 1/8 po".
+ */
+export function showLength(cm, body = false) {
   if (cm == null) return ''
-  const main = formatLength(cm, state.unit)
-  const also = state.alsoUnit && state.alsoUnit !== state.unit ? formatLength(cm, state.alsoUnit) : ''
+  const unit = body && state.unit === 'pi' ? 'po' : state.unit
+  const alsoUnit = body && state.alsoUnit === 'pi' ? 'po' : state.alsoUnit
+  const main = formatLength(cm, unit)
+  const also = alsoUnit && alsoUnit !== unit ? formatLength(cm, alsoUnit) : ''
   return also ? `${main} · ${also}` : main
 }
 
-export function setUnits({ unit, alsoUnit, inputUnit }) {
+/** A measure's value for a property, as shown: a length, shoe sizes or text. */
+export function showValue(property, value, sex = '', body = false) {
+  if (value == null || value === '') return ''
+  if (property?.kind === 'shoe') return showShoe(value, sex, state.shoeSystem)
+  if (property?.kind === 'text') return String(value)
+  return showLength(value, body)
+}
+
+export function setUnits({ unit, alsoUnit, inputUnit, shoeSystem }) {
+  if (shoeSystem in SHOE_SYSTEMS) state.shoeSystem = shoeSystem
   if (unit in UNITS) state.unit = unit
   if (alsoUnit === '' || alsoUnit in UNITS) state.alsoUnit = alsoUnit
   if (inputUnit in UNITS && inputUnit !== 'pi') state.inputUnit = inputUnit
@@ -89,7 +138,7 @@ export function addCategory(name, properties = HWD) {
   if (!name) return null
   const existing = state.categories.find((c) => sameName(c.name, name))
   if (existing) return existing
-  const category = { id: uid(), name, properties: properties.map((p) => ({ id: uid(), name: p })) }
+  const category = { id: uid(), name, properties: properties.map(makeProperty) }
   state.categories.push(category)
   return category
 }
@@ -102,6 +151,14 @@ export function renameCategory(id, name) {
     return true
   }
   return false
+}
+
+/** Marks a category as being about a person (its measures say Femme or Homme). */
+export function setPerson(id, person) {
+  const category = findCategory(id)
+  if (!category) return
+  if (person) category.person = true
+  else delete category.person
 }
 
 export const measureCount = (categoryId) => state.measures.filter((m) => m.categoryId === categoryId).length
@@ -136,11 +193,11 @@ export function moveCategoryTo(id, index) {
 
 // ---- Properties of a category (what is measured) -------------------------------
 
-export function addProperty(categoryId, name) {
+export function addProperty(categoryId, name, kind = 'length') {
   const category = findCategory(categoryId)
   name = name.trim()
   if (!category || !name || category.properties.some((p) => sameName(p.name, name))) return null
-  const property = { id: uid(), name }
+  const property = makeProperty({ name, kind })
   category.properties.push(property)
   return property
 }
@@ -152,6 +209,16 @@ export function renameProperty(categoryId, propertyId, name) {
   if (!property || !name || category.properties.some((p) => p.id !== propertyId && sameName(p.name, name))) return false
   property.name = name
   return true
+}
+
+/** Changes what a property holds. Its values are cleared when they no longer fit. */
+export function setPropertyKind(categoryId, propertyId, kind) {
+  const property = findCategory(categoryId)?.properties.find((p) => p.id === propertyId)
+  if (!property || !(kind in KINDS)) return
+  const wasText = property.kind === 'text'
+  if (kind === 'length') delete property.kind
+  else property.kind = kind
+  if (wasText !== (kind === 'text')) for (const m of state.measures) delete m.values[propertyId]
 }
 
 /** How many measures have a value for this property. */
@@ -179,16 +246,23 @@ export function moveProperty(categoryId, propertyId, delta) {
 
 export const findMeasure = (id) => state.measures.find((m) => m.id === id)
 
+/** A value worth keeping: a finite number (cm), or non-empty text. */
+const cleanValue = (v) => (typeof v === 'number' ? (Number.isFinite(v) ? v : null) : typeof v === 'string' && v.trim() ? v.trim() : null)
+const cleanSex = (sex) => (sex === 'f' || sex === 'h' ? sex : '')
+
 /**
- * Creates or updates a measure. `values` maps property ids to centimetres
- * (null or missing = not measured).
+ * Creates or updates a measure. `values` maps property ids to centimetres, or
+ * to text for text properties (null or missing = not measured). `sex` ('f',
+ * 'h' or '') is kept for person categories.
  */
-export function saveMeasure({ id, name, categoryId, values, note }) {
+export function saveMeasure({ id, name, categoryId, values, note, sex }) {
   name = name.trim()
-  if (!name || !findCategory(categoryId)) return null
+  const category = findCategory(categoryId)
+  if (!name || !category) return null
   const clean = {}
-  for (const [key, cm] of Object.entries(values ?? {})) if (cm != null && Number.isFinite(cm)) clean[key] = cm
+  for (const [key, v] of Object.entries(values ?? {})) if (cleanValue(v) != null) clean[key] = cleanValue(v)
   const data = { name, categoryId, values: clean, note: (note ?? '').trim(), updatedAt: new Date().toISOString() }
+  data.sex = category.person ? cleanSex(sex) : ''
   const existing = id && findMeasure(id)
   if (existing) {
     Object.assign(existing, data)
@@ -223,51 +297,67 @@ export function exportData() {
     app: 'grandeur',
     version: 1,
     exportedAt: new Date().toISOString(),
-    units: { unit: state.unit, alsoUnit: state.alsoUnit, inputUnit: state.inputUnit, stored: 'cm' },
+    units: { unit: state.unit, alsoUnit: state.alsoUnit, inputUnit: state.inputUnit, shoeSystem: state.shoeSystem, stored: 'cm' },
     categorySort: state.categorySort,
-    categories: state.categories.map((c) => ({ name: c.name, properties: c.properties.map((p) => p.name) })),
+    categories: state.categories.map((c) => ({
+      name: c.name,
+      person: c.person || undefined,
+      properties: c.properties.map((p) => (p.kind ? { name: p.name, kind: p.kind } : p.name)),
+    })),
     measures: [...state.measures].sort(byName).map((m) => {
       const category = findCategory(m.categoryId)
       const values = {}
       for (const p of category?.properties ?? []) if (m.values[p.id] != null) values[p.name] = m.values[p.id]
-      return { name: m.name, category: category?.name ?? null, values, note: m.note || undefined }
+      return { name: m.name, category: category?.name ?? null, sex: m.sex || undefined, values, note: m.note || undefined }
     }),
   }
 }
 
-/** Finds or creates a category (and its properties) by name in a list. */
-function ensureCategory(categories, name, propertyNames) {
+/**
+ * Finds or creates a category (and its properties) by name in a list.
+ * Properties are names or { name, kind }.
+ */
+function ensureCategory(categories, name, propertyDefs, person = false) {
   name = typeof name === 'string' ? name.trim() : ''
   if (!name) return null
   let category = categories.find((c) => sameName(c.name, name))
-  if (!category) categories.push((category = { id: uid(), name, properties: [] }))
-  for (const p of propertyNames) {
-    const pName = typeof p === 'string' ? p.trim() : ''
-    if (pName && !category.properties.some((x) => sameName(x.name, pName))) {
-      category.properties.push({ id: uid(), name: pName })
-    }
+  if (!category) categories.push((category = { id: uid(), name, ...(person ? { person: true } : {}), properties: [] }))
+  for (const def of propertyDefs) {
+    const property = makeProperty(def)
+    if (property.name && !category.properties.some((x) => sameName(x.name, property.name))) category.properties.push(property)
   }
   return category
 }
 
 /**
- * Builds measures from { name, category, properties?, values: { propertyName: cm }, note }
- * into categories (creating missing categories and properties).
+ * Builds measures from { name, category, person?, properties?, sex?,
+ * values: { propertyName: cm or text }, note } into categories (creating
+ * missing categories and properties).
  */
 export function measuresFrom(list, categories) {
   const measures = []
   for (const m of list) {
     const name = typeof m?.name === 'string' ? m.name.trim() : ''
     const values = m?.values && typeof m.values === 'object' ? m.values : {}
-    const propertyNames = Array.isArray(m?.properties) ? [...m.properties, ...Object.keys(values)] : Object.keys(values)
-    const category = ensureCategory(categories, m?.category, propertyNames)
+    const propertyDefs = Array.isArray(m?.properties) ? [...m.properties, ...Object.keys(values)] : Object.keys(values)
+    const category = ensureCategory(categories, m?.category, propertyDefs, !!m?.person || !!cleanSex(m?.sex))
     if (!name || !category) continue
     const byId = {}
-    for (const [pName, cm] of Object.entries(values)) {
+    for (const [pName, v] of Object.entries(values)) {
       const property = category.properties.find((p) => sameName(p.name, pName))
-      if (property && Number.isFinite(cm)) byId[property.id] = cm
+      const value = cleanValue(v)
+      if (!property || value == null) continue
+      if ((property.kind === 'text') === (typeof value === 'string')) byId[property.id] = value
     }
-    measures.push({ id: uid(), name, categoryId: category.id, values: byId, note: String(m.note ?? '').trim(), updatedAt: new Date().toISOString() })
+    measures.push({
+      id: uid(),
+      name,
+      categoryId: category.id,
+      values: byId,
+      note: String(m.note ?? '').trim(),
+      sex: category.person ? cleanSex(m.sex) : '',
+      updatedAt: new Date().toISOString(),
+    })
   }
   return measures
 }
@@ -281,7 +371,7 @@ export function importData(data) {
     throw new Error('Ce fichier n’est pas une sauvegarde Grandeur.')
   }
   const categories = []
-  for (const c of data.categories) ensureCategory(categories, c?.name ?? c, Array.isArray(c?.properties) ? c.properties : [])
+  for (const c of data.categories) ensureCategory(categories, c?.name ?? c, Array.isArray(c?.properties) ? c.properties : [], !!c?.person)
   const measures = measuresFrom(data.measures, categories)
   state.categories = categories
   state.measures = measures

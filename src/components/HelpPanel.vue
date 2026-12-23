@@ -22,6 +22,15 @@ const SECTIONS = [
     ],
   },
   {
+    title: 'Pointures et tailles',
+    topics: [
+      { badge: 'F H', name: 'Pour une personne', text: 'Chaussures, Vêtements et Accessoires sont faits pour une personne : donnez son nom, puis choisissez Femme ou Homme.' },
+      { badge: 'US', name: 'Pointure', text: 'Écrivez « 9 », « 9 ½ », « US 10 », « EU 42 », « UK 8 » ou la longueur du pied (« 26,5 cm »). Elle s’affiche dans les trois systèmes. La pointure américaine dépend du sexe (femme = homme + 1 ½).' },
+      { badge: '≈', name: 'Approximatif', text: 'Les équivalences entre systèmes varient d’une marque à l’autre, d’environ une demi-pointure. Notez aussi la longueur du pied : c’est la mesure la plus fiable. Pointures d’adultes seulement.' },
+      { badge: 'M', name: 'Taille habituelle', text: 'Un champ de texte libre pour noter « M », « 10 » ou « 32 × 30 ». Les tours (cou, poitrine, taille, hanches) se mesurent en centimètres ou en pouces.' },
+    ],
+  },
+  {
     title: 'Partager',
     topics: [
       { icons: ['share'], name: 'Partager', text: 'Le bouton de partage, en haut à droite, crée un lien avec vos mesures (ou celles trouvées par la recherche) et un court message, puis le copie. Collez-le dans un courriel ou un texto.' },
@@ -32,7 +41,7 @@ const SECTIONS = [
     title: 'Réglages',
     icon: 'gear',
     topics: [
-      { icons: ['ruler'], name: 'Ce qu’on mesure', text: 'Dans Catégories, la règle d’une catégorie montre ce qu’on y mesure : hauteur, largeur, profondeur; intérieur et extérieur pour les fenêtres et les portes… Ajoutez, renommez, réordonnez ou retirez ces mesures.' },
+      { icons: ['ruler'], name: 'Ce qu’on mesure', text: 'Dans Catégories, la règle d’une catégorie montre ce qu’on y mesure : hauteur, largeur, profondeur; intérieur et extérieur pour les fenêtres et les portes… Ajoutez-en (longueur, pointure ou texte), renommez, réordonnez ou retirez-les. Cochez « Mesures d’une personne » pour demander Femme ou Homme.' },
       { icons: ['sortAlpha'], name: 'Ordre alphabétique', text: 'Les catégories sont classées de A à Z.' },
       { icons: ['grip'], name: 'Ordre personnalisé', text: 'Faites glisser une catégorie par sa poignée pour la placer où vous voulez. Cet ordre est conservé si vous passez en ordre alphabétique puis revenez.' },
       { icons: ['download', 'upload'], name: 'Sauvegarde', text: 'Exportez tout (mesures, catégories, unités) dans un fichier JSON, et importez-le sur un autre appareil.' },

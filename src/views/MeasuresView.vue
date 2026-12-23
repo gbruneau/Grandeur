@@ -4,7 +4,8 @@ import { computed, ref } from 'vue'
 import AppIcon from '@/components/AppIcon.vue'
 import { matchScore } from '@/search'
 import { toShareGroups } from '@/share'
-import { groupMeasures, showLength, sortedCategories, state } from '@/store'
+import { SEXES } from '@/shoes'
+import { groupMeasures, showValue, sortedCategories, state } from '@/store'
 import { openMeasure, registerShare } from '@/toolbar'
 
 const query = ref('')
@@ -34,7 +35,7 @@ registerShare({ groups: () => toShareGroups(groups.value), enabled: () => shownC
     <div v-if="!state.measures.length" class="welcome card">
       <AppIcon name="ruler" :size="40" />
       <h2>Aucune mesure pour l’instant</h2>
-      <p>Mesurez vos fenêtres, portes, meubles ou pièces, et gardez les mesures sous la main au magasin.</p>
+      <p>Mesurez vos fenêtres, portes, meubles ou pièces, notez vos pointures et tailles, et gardez tout sous la main au magasin.</p>
       <button type="button" class="with-icon" @click="openMeasure()"><AppIcon name="add" :size="20" /> Ajouter une mesure</button>
       <p class="small">Choisissez une catégorie pour avoir les bonnes mesures à prendre :</p>
       <ul class="chips">
@@ -64,6 +65,7 @@ registerShare({ groups: () => toShareGroups(groups.value), enabled: () => shownC
           <article class="measure card">
             <header>
               <h3>{{ m.name }}</h3>
+              <span v-if="group.category.person && SEXES[m.sex]" class="tag">{{ SEXES[m.sex] }}</span>
               <button type="button" class="icon" :title="`Modifier ${m.name}`" :aria-label="`Modifier ${m.name}`" @click="openMeasure({ id: m.id })">
                 <AppIcon name="pencil" :size="18" />
               </button>
@@ -71,7 +73,7 @@ registerShare({ groups: () => toShareGroups(groups.value), enabled: () => shownC
             <dl>
               <div v-for="p in group.category.properties" :key="p.id" :class="{ missing: m.values[p.id] == null }">
                 <dt>{{ p.name }}</dt>
-                <dd>{{ m.values[p.id] != null ? showLength(m.values[p.id]) : '—' }}</dd>
+                <dd>{{ m.values[p.id] != null ? showValue(p, m.values[p.id], m.sex, group.category.person) : '—' }}</dd>
               </div>
             </dl>
             <p v-if="m.note" class="note">{{ m.note }}</p>
@@ -176,8 +178,16 @@ h2 {
   gap: 0.5rem;
 }
 h3 {
+  flex: 1;
   margin: 0;
   font-size: 1.05rem;
+}
+.tag {
+  padding: 0.1rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  background: color-mix(in srgb, var(--accent) 15%, var(--surface));
+  white-space: nowrap;
 }
 dl {
   display: grid;

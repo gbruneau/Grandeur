@@ -5,7 +5,8 @@ import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import AppIcon from '@/components/AppIcon.vue'
 import { decodeMeasures } from '@/share'
-import { addReceived, sameName, showLength, state } from '@/store'
+import { SEXES } from '@/shoes'
+import { addReceived, sameName, showValue, state } from '@/store'
 import { registerShare } from '@/toolbar'
 
 const route = useRoute()
@@ -39,7 +40,7 @@ const mine = (groupName, measureName) =>
   )
 
 function addAll() {
-  const list = groups.value.flatMap((g) => g.measures.map((m) => ({ ...m, category: g.name, properties: g.properties })))
+  const list = groups.value.flatMap((g) => g.measures.map((m) => ({ ...m, category: g.name, person: g.person, properties: g.properties })))
   result.value = addReceived(list)
 }
 
@@ -76,12 +77,13 @@ registerShare({ groups: () => groups.value, enabled: () => count.value > 0, repl
             <article class="measure card">
               <header>
                 <h3>{{ m.name }}</h3>
+                <span v-if="group.person && SEXES[m.sex]" class="tag">{{ SEXES[m.sex] }}</span>
                 <span v-if="mine(group.name, m.name)" class="tag">déjà dans mes mesures</span>
               </header>
               <dl>
-                <div v-for="p in group.properties" :key="p" :class="{ missing: m.values[p] == null }">
-                  <dt>{{ p }}</dt>
-                  <dd>{{ m.values[p] != null ? showLength(m.values[p]) : '—' }}</dd>
+                <div v-for="p in group.properties" :key="p.name" :class="{ missing: m.values[p.name] == null }">
+                  <dt>{{ p.name }}</dt>
+                  <dd>{{ m.values[p.name] != null ? showValue(p, m.values[p.name], m.sex, group.person) : '—' }}</dd>
                 </div>
               </dl>
               <p v-if="m.note" class="note">{{ m.note }}</p>
@@ -176,6 +178,7 @@ h2 {
   gap: 0.5rem;
 }
 h3 {
+  flex: 1;
   margin: 0;
   font-size: 1.05rem;
 }

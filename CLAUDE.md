@@ -41,7 +41,8 @@ is no unit test suite; changes are verified in a browser (headless Chrome).
 | Path | What it is |
 | --- | --- |
 | `src/units.js` | `parseLength(text, defaultUnit)` → cm (null if empty, NaN if unreadable): comma decimals, fractions (`1/2`, `½`), mm/cm/m/po/pi, `'` and `"`, compounds like `1 m 20` or `3' 11"`. `formatLength(cm, unit)` formats in fr-CA; inches round to 1/16. |
-| `src/store.js` | The data: categories (each with its `properties`), measures (`values: { propertyId: cm }`), sort mode, units. Reactive, saved to localStorage key `grandeur:v1`. All mutations go through its exported functions. |
+| `src/shoes.js` | Adult shoe sizes. Stored as foot length in cm; `sizeFrom`/`footFrom` convert to US (men = UK + 1, women = UK + 2.5), EU (1.5 × last) and UK (3 × last in − 25), last = foot + 1.5 cm. `parseShoe(text, sex, preferred)` reads "9 ½", "US 10", "EU 42", "26,5 cm"; `showShoe` gives "US 9 · EU 42 · UK 8". |
+| `src/store.js` | The data: categories (each with its `properties`; `person: true` for Chaussures, Vêtements, Accessoires), measures (`values: { propertyId: cm or text }`, `sex` 'f'/'h'/''), sort mode, units, preferred shoe system. Property `kind`: length (default, omitted), `shoe` (foot length cm) or `text`. Reactive, saved to localStorage key `grandeur:v1`. All mutations go through its exported functions. |
 | `src/search.js` | Forgiving French matching: `fold()` drops case, accents, œ/æ, punctuation. Also used by `sameName` to detect duplicates. |
 | `src/share.js` | Share links: measures + optional message → JSON → deflate-raw → base64url in `#/partage?l=…`. Categories and properties travel by name. |
 | `src/toolbar.js` | Header toolbar state: `registerShare()` (what Share shares) and `openMeasure()` (the measure dialog). |
@@ -58,6 +59,7 @@ is no unit test suite; changes are verified in a browser (headless Chrome).
   comments are in English.
 - **Lengths are always stored in centimetres** (rounded to 0.001). Only display
   and parsing depend on the user's units. Never store a formatted string.
+- Body measurements (person categories) are shown in inches, never feet.
 - Measure values are keyed by property id; a category change in the measure
   dialog keeps values whose property names match.
 - Hash routing (`#/reglages/categories`) so it works on any static host. Every

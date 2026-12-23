@@ -24,16 +24,29 @@ async function pipe(bytes, stream) {
 
 /**
  * Groups → compact JSON → deflate → base64url.
- * groups: [{ name, properties: [name], measures: [{ name, note, values: { propertyName: cm } }] }]
+ * groups: [{ name, person, properties: [{ name, kind }],
+ *            measures: [{ name, note, sex, values: { propertyName: cm or text } }] }]
+ * In the link a property is its name, or [name, kind] when it isn't a length;
+ * a group is [name, properties, measures, person?]; a measure is
+ * [name, note, values, sex?].
  */
 export async function encodeMeasures(groups, message = '') {
   const data = {
     v: 1,
-    c: groups.map((g) => [
-      g.name,
-      g.properties,
-      g.measures.map((m) => [m.name, m.note || '', g.properties.map((p) => m.values[p] ?? null)]),
-    ]),
+    c: groups.map((g) => {
+      const props = g.properties.map((p) => (typeof p === 'string' ? { name: p } : p))
+      const group = [
+        g.name,
+        props.map((p) => (p.kind && p.kind !== 'length' ? [p.name, p.kind] : p.name)),
+        g.measures.map((m) => {
+          const row = [m.name, m.note || '', props.map((p) => m.values[p.name] ?? null)]
+          if (m.sex) row.push(m.sex)
+          return row
+        }),
+      ]
+      if (g.person) group.push(1)
+      return group
+    }),
   }
   message = message.trim().slice(0, MESSAGE_MAX)
   if (message) data.m = message
@@ -46,18 +59,21 @@ export async function decodeMeasures(text) {
   const bytes = await pipe(fromBase64Url(text), new DecompressionStream('deflate-raw'))
   const data = JSON.parse(new TextDecoder().decode(bytes))
   if (data?.v !== 1 || !Array.isArray(data.c)) throw new Error('bad link')
-  const groups = data.c.map(([name, properties, measures]) => {
-    const props = (Array.isArray(properties) ? properties : []).map(String)
+  const groups = data.c.map(([name, properties, measures, person]) => {
+    const props = (Array.isArray(properties) ? properties : []).map((p) =>
+      Array.isArray(p) ? { name: String(p[0]), kind: ['shoe', 'text'].includes(p[1]) ? p[1] : 'length' } : { name: String(p), kind: 'length' },
+    )
     return {
       name: String(name || 'Sans catégorie'),
+      person: !!person,
       properties: props,
-      measures: (Array.isArray(measures) ? measures : []).map(([n, note, values]) => {
+      measures: (Array.isArray(measures) ? measures : []).map(([n, note, values, sex]) => {
         const byName = {}
         props.forEach((p, i) => {
-          const cm = Array.isArray(values) ? values[i] : null
-          if (typeof cm === 'number' && Number.isFinite(cm)) byName[p] = cm
+          const v = Array.isArray(values) ? values[i] : null
+          if (p.kind === 'text' ? typeof v === 'string' && v : typeof v === 'number' && Number.isFinite(v)) byName[p.name] = v
         })
-        return { name: String(n), note: String(note || ''), values: byName }
+        return { name: String(n), note: String(note || ''), sex: sex === 'f' || sex === 'h' ? sex : '', values: byName }
       }),
     }
   })
@@ -70,11 +86,12 @@ export function toShareGroups(groups) {
     const cat = findCategory(category.id) ?? category
     return {
       name: cat.name,
-      properties: cat.properties.map((p) => p.name),
+      person: !!cat.person,
+      properties: cat.properties.map((p) => ({ name: p.name, kind: p.kind ?? 'length' })),
       measures: measures.map((m) => {
         const values = {}
         for (const p of cat.properties) if (m.values[p.id] != null) values[p.name] = m.values[p.id]
-        return { name: m.name, note: m.note, values }
+        return { name: m.name, note: m.note, sex: cat.person ? m.sex || '' : '', values }
       }),
     }
   })

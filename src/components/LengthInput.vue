@@ -6,7 +6,11 @@ import { showLength, state } from '@/store'
 import { UNITS, parseLength } from '@/units'
 
 const text = defineModel({ type: String, default: '' })
-defineProps({ id: { type: String, required: true }, label: { type: String, required: true } })
+defineProps({
+  id: { type: String, required: true },
+  label: { type: String, required: true },
+  body: { type: Boolean, default: false }, // a body measurement: inches, not feet
+})
 
 const PLACEHOLDER = 'ex. 120, 1,2 m, 47 po, 3\' 11"'
 
@@ -29,7 +33,7 @@ const invalid = computed(() => Number.isNaN(cm.value))
     />
     <p :id="id + '-hint'" class="hint" :class="{ error: invalid }">
       <template v-if="invalid">Mesure non reconnue. Ex. : 120 cm, 1,2 m, 47 1/2 po, 3 pi 11 po.</template>
-      <template v-else-if="cm != null">= {{ showLength(cm) }}</template>
+      <template v-else-if="cm != null">= {{ showLength(cm, body) }}</template>
       <template v-else>Un nombre seul est en {{ UNITS[state.inputUnit].short }}.</template>
     </p>
   </div>
