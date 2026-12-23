@@ -1,14 +1,15 @@
 <script setup>
 // Add or edit a measure: its name, its category, then one length field per
-// property of that category (height, width, …), and a note.
-import { computed, onMounted, ref } from 'vue'
+// property of that category (height, width, …), the measure's own extra
+// dimensions (added, removed and reordered by dragging), and a note.
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import AppIcon from '@/components/AppIcon.vue'
 import LengthInput from '@/components/LengthInput.vue'
 import ShoeInput from '@/components/ShoeInput.vue'
 import { t } from '@/i18n'
 import { showCategory } from '@/filter'
 import { SEXES, SHOE_SYSTEMS, formatSize, parseShoe, sexLabel, sizeFrom } from '@/shoes'
-import { deleteMeasure, findCategory, findMeasure, sameName, saveMeasure, sortedCategories, state } from '@/store'
+import { deleteMeasure, findCategory, findMeasure, sameName, saveMeasure, showLength, sortedCategories, state, uid } from '@/store'
 import { formatLength, parseLength } from '@/units'
 
 const props = defineProps({
@@ -70,7 +71,105 @@ const valueFor = (property) => {
   return parseLength(text, state.inputUnit)
 }
 
-const invalid = computed(() => (category.value?.properties ?? []).some((p) => Number.isNaN(valueFor(p))))
+// ---- The measure's own dimensions -------------------------------------------
+// Rows { id, name, text, kept }: kept = the stored value and the text first
+// shown for it, so an untouched value is saved exactly as it was.
+const extras = ref(
+  (existing?.extras ?? []).map((x) => {
+    const text = x.value == null ? '' : formatLength(x.value, state.unit)
+    return { id: x.id, name: x.name, text, kept: { text, value: x.value } }
+  }),
+)
+const extraList = ref(null)
+const body = computed(() => !!category.value?.person)
+
+const extraValue = (x) => (x.kept && x.kept.text === x.text ? x.kept.value : parseLength(x.text, state.inputUnit))
+const extraInvalid = (x) => Number.isNaN(extraValue(x))
+const extraNoName = (x) => !x.name.trim() && x.text.trim() !== ''
+
+function addExtra() {
+  extras.value.push({ id: uid(), name: '', text: '', kept: null })
+  nextTick(() => extraList.value?.$el.querySelector('li:last-child input')?.focus())
+}
+
+function removeExtra(x) {
+  extras.value = extras.value.filter((y) => y !== x)
+}
+
+function moveExtraTo(id, index) {
+  const list = extras.value
+  const from = list.findIndex((x) => x.id === id)
+  if (from < 0 || from === index) return
+  const [x] = list.splice(from, 1)
+  list.splice(Math.max(0, Math.min(index, list.length)), 0, x)
+}
+
+// Drag and drop by the handle (⠿), with mouse, finger or pen; arrows from the keyboard.
+const dragId = ref(null)
+let lastY = 0
+let scrollTimer = null
+
+function startDrag(event, x) {
+  if (event.button > 0) return
+  event.preventDefault()
+  dragId.value = x.id
+  lastY = event.clientY
+  // Listen on the window: the row moves as it is reordered, and the browser
+  // stops sending events to an element that has moved.
+  addEventListener('pointermove', onDrag)
+  addEventListener('pointerup', endDrag)
+  addEventListener('pointercancel', endDrag)
+  scrollTimer = setInterval(autoScroll, 16)
+}
+
+function onDrag(event) {
+  if (!dragId.value) return
+  lastY = event.clientY
+  reorder()
+}
+
+/** Puts the dragged row after every other row whose middle is above the pointer. */
+function reorder() {
+  const ol = extraList.value?.$el
+  if (!ol) return
+  const top = ol.getBoundingClientRect().top
+  const rows = [...ol.children].filter((row) => row.dataset.id !== dragId.value)
+  moveExtraTo(dragId.value, rows.filter((row) => top + row.offsetTop + row.offsetHeight / 2 < lastY).length)
+}
+
+/** Scrolls the dialog while dragging near its top or bottom. */
+function autoScroll() {
+  const box = dialog.value?.getBoundingClientRect()
+  if (!box) return
+  const edge = 60
+  const speed = lastY < box.top + edge ? -(box.top + edge - lastY) / 5 : lastY > box.bottom - edge ? (lastY - (box.bottom - edge)) / 5 : 0
+  if (speed) {
+    dialog.value.scrollBy(0, speed)
+    reorder()
+  }
+}
+
+function endDrag() {
+  dragId.value = null
+  clearInterval(scrollTimer)
+  removeEventListener('pointermove', onDrag)
+  removeEventListener('pointerup', endDrag)
+  removeEventListener('pointercancel', endDrag)
+}
+
+onBeforeUnmount(endDrag)
+
+function keyMove(event, x, delta) {
+  event.preventDefault()
+  moveExtraTo(x.id, extras.value.indexOf(x) + delta)
+  requestAnimationFrame(() => extraList.value?.$el.querySelector(`[data-id="${x.id}"] .handle`)?.focus())
+}
+
+const invalid = computed(
+  () =>
+    (category.value?.properties ?? []).some((p) => Number.isNaN(valueFor(p))) ||
+    extras.value.some((x) => extraInvalid(x) || extraNoName(x)),
+)
 const canSave = computed(() => name.value.trim() && category.value && !invalid.value)
 
 onMounted(() => {
@@ -82,7 +181,15 @@ function save() {
   if (!canSave.value) return
   const values = {}
   for (const p of category.value.properties) values[p.id] = valueFor(p)
-  saveMeasure({ id: existing?.id, name: name.value, categoryId: categoryId.value, values, note: note.value, sex: sex.value })
+  saveMeasure({
+    id: existing?.id,
+    name: name.value,
+    categoryId: categoryId.value,
+    values,
+    note: note.value,
+    sex: sex.value,
+    extras: extras.value.map((x) => ({ id: x.id, name: x.name, value: extraValue(x) })),
+  })
   showCategory(categoryId.value)
   emit('close', 'saved')
 }
@@ -175,16 +282,81 @@ function backdrop(event) {
         {{ t('dlg.noProps') }}
       </p>
 
+      <fieldset class="extras">
+        <legend>{{ t('dlg.extras') }}</legend>
+        <p v-if="extras.length > 1" class="extras__hint">{{ t('dlg.extrasHint') }}</p>
+        <TransitionGroup ref="extraList" tag="ol" name="row" :class="{ dragging: dragId }">
+          <li v-for="x in extras" :key="x.id" :data-id="x.id" :class="{ lifted: dragId === x.id }">
+            <button
+              type="button"
+              class="icon handle"
+              :title="t('dlg.extraMove')"
+              :aria-label="t('dlg.extraMoveAria', { name: x.name || '…' })"
+              @pointerdown="startDrag($event, x)"
+              @keydown.up="keyMove($event, x, -1)"
+              @keydown.down="keyMove($event, x, 1)"
+            >
+              <AppIcon name="grip" :size="20" />
+            </button>
+            <div class="extra">
+              <input
+                :value="x.name"
+                @input="x.name = $event.target.value"
+                autocomplete="off"
+                :placeholder="t('dlg.extraNamePh')"
+                :aria-label="t('dlg.extraName')"
+                :class="{ invalid: extraNoName(x) }"
+              />
+              <input
+                :value="x.text"
+                @input="x.text = $event.target.value"
+                inputmode="text"
+                autocomplete="off"
+                :placeholder="t('len.placeholder')"
+                :aria-label="t('dlg.extraValue', { name: x.name || '…' })"
+                :class="{ invalid: extraInvalid(x) }"
+              />
+              <p class="hint" :class="{ error: extraInvalid(x) || extraNoName(x) }">
+                <template v-if="extraInvalid(x)">{{ t('len.error') }}</template>
+                <template v-else-if="extraNoName(x)">{{ t('dlg.extraNoName') }}</template>
+                <template v-else-if="extraValue(x) != null">= {{ showLength(extraValue(x), body) }}</template>
+              </p>
+            </div>
+            <button
+              type="button"
+              class="icon"
+              :title="t('dlg.extraRemove', { name: x.name || '…' })"
+              :aria-label="t('dlg.extraRemove', { name: x.name || '…' })"
+              @click="removeExtra(x)"
+            >
+              <AppIcon name="close" :size="20" />
+            </button>
+          </li>
+        </TransitionGroup>
+        <button type="button" class="secondary with-icon add-extra" @click="addExtra">
+          <AppIcon name="add" :size="18" /> {{ t('dlg.extraAdd') }}
+        </button>
+      </fieldset>
+
       <label for="measure-note">{{ t('dlg.note') }}</label>
       <textarea id="measure-note" :value="note" @input="note = $event.target.value" rows="2" :placeholder="t('dlg.notePh')" />
 
       <div class="dialog__actions">
-        <button type="submit" class="with-icon" :disabled="!canSave">
-          <AppIcon name="check" :size="18" /> {{ t('dlg.save') }}
+        <button type="submit" class="dialog__btn" :disabled="!canSave" :title="t('dlg.save')" :aria-label="t('dlg.save')">
+          <AppIcon name="check" :size="22" />
         </button>
-        <button type="button" class="secondary" @click="emit('close')">{{ t('common.cancel') }}</button>
-        <button v-if="existing" type="button" class="secondary danger-text with-icon" @click="remove">
-          <AppIcon name="delete" :size="18" /> {{ t('common.delete') }}
+        <button type="button" class="secondary dialog__btn" :title="t('common.cancel')" :aria-label="t('common.cancel')" @click="emit('close')">
+          <AppIcon name="close" :size="22" />
+        </button>
+        <button
+          v-if="existing"
+          type="button"
+          class="secondary danger-text dialog__btn"
+          :title="t('common.delete')"
+          :aria-label="t('common.delete')"
+          @click="remove"
+        >
+          <AppIcon name="delete" :size="22" />
         </button>
       </div>
     </form>
@@ -260,17 +432,98 @@ textarea {
 .sex input {
   width: auto;
 }
+.extras {
+  margin: 0 0 0.9rem;
+  padding: 0;
+  border: none;
+}
+.extras legend {
+  padding: 0;
+  margin-bottom: 0.3rem;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+.extras__hint {
+  margin: 0 0 0.4rem;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.extras ol {
+  list-style: none;
+  margin: 0 0 0.4rem;
+  padding: 0;
+  display: grid;
+  gap: 0.3rem;
+}
+.extras li {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: start;
+  gap: 0.25rem;
+  padding: 0.35rem 0.2rem 0.1rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+}
+.extra {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.35rem;
+  min-width: 0;
+}
+.extra input {
+  min-width: 0;
+}
+.extra input.invalid {
+  border-color: var(--danger);
+}
+.extra .hint {
+  grid-column: 1 / -1;
+  margin: 0;
+  min-height: 1.1rem;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.extra .hint.error {
+  color: var(--danger);
+}
+.add-extra {
+  width: 100%;
+  justify-content: center;
+}
+.handle {
+  cursor: grab;
+  touch-action: none; /* lets a finger drag the row instead of scrolling */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.dragging,
+.dragging * {
+  cursor: grabbing;
+  user-select: none;
+}
+li.lifted {
+  position: relative;
+  z-index: 1;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.18);
+  outline: 2px solid var(--accent);
+}
+li.lifted .handle {
+  color: var(--accent);
+}
+.row-move {
+  transition: transform 0.15s ease;
+}
+.lifted.row-move {
+  transition: none;
+}
 .text-field {
   margin-bottom: 1.2rem;
 }
 .empty-props {
   font-size: 0.85rem;
   color: var(--muted);
-}
-.danger-text {
-  margin-left: auto;
-  color: var(--danger);
-  border-color: color-mix(in srgb, var(--danger) 50%, transparent);
 }
 .visually-hidden {
   position: absolute;

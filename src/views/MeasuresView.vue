@@ -16,7 +16,7 @@ import { clearFilter, filterActive, isShown } from '@/filter'
 import { toShareGroups } from '@/share'
 import { t } from '@/i18n'
 import { sexLabel } from '@/shoes'
-import { groupMeasures, showValue, sortedCategories, state } from '@/store'
+import { groupMeasures, showLength, showValue, sortedCategories, state } from '@/store'
 import { openMeasure, registerShare } from '@/toolbar'
 
 // The search looks in the name, the note and the category.
@@ -89,6 +89,10 @@ registerShare({ groups: () => toShareGroups(groups.value), enabled: () => shownC
               <div v-for="p in group.category.properties" :key="p.id" :class="{ missing: m.values[p.id] == null }">
                 <dt>{{ p.name }}</dt>
                 <dd>{{ m.values[p.id] != null ? showValue(p, m.values[p.id], m.sex, group.category.person) : '—' }}</dd>
+              </div>
+              <div v-for="x in m.extras ?? []" :key="x.id" :class="{ missing: x.value == null }">
+                <dt>{{ x.name }}</dt>
+                <dd>{{ x.value != null ? showLength(x.value, !!group.category.person) : '—' }}</dd>
               </div>
             </dl>
             <p v-if="m.note" class="note">{{ m.note }}</p>

@@ -146,19 +146,22 @@ function backdrop(event) {
       </p>
 
       <div class="dialog__actions">
-        <button type="submit" class="with-icon" :disabled="!!problem">
-          <AppIcon name="check" :size="18" /> {{ t('dlg.save') }}
+        <button type="submit" class="dialog__btn" :disabled="!!problem" :title="t('dlg.save')" :aria-label="t('dlg.save')">
+          <AppIcon name="check" :size="22" />
         </button>
-        <button type="button" class="secondary" @click="emit('close')">{{ t('common.cancel') }}</button>
+        <button type="button" class="secondary dialog__btn" :title="t('common.cancel')" :aria-label="t('common.cancel')" @click="emit('close')">
+          <AppIcon name="close" :size="22" />
+        </button>
         <button
           v-if="existing"
           type="button"
-          class="secondary danger-text with-icon"
+          class="secondary danger-text dialog__btn"
           :disabled="count > 0"
           :title="count ? t('cat.cantDelete') : t('common.delete')"
+          :aria-label="t('common.delete')"
           @click="remove"
         >
-          <AppIcon name="delete" :size="18" /> {{ t('common.delete') }}
+          <AppIcon name="delete" :size="22" />
         </button>
       </div>
       <p v-if="existing && count" class="hint">{{ t('cat.cantDelete') }} ({{ t('cat.count', { n: count }) }}).</p>

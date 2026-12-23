@@ -197,6 +197,20 @@ button.icon.danger:hover {
   gap: 0.5rem;
   margin-top: 0.75rem;
 }
+.dialog__actions .danger-text {
+  margin-left: auto;
+  color: var(--danger);
+  border-color: color-mix(in srgb, var(--danger) 50%, transparent);
+}
+/* Save, Cancel and Delete in dialogs: an icon only (its name is the title and label). */
+.dialog__btn {
+  width: 3rem;
+  height: 2.75rem;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
 
 .empty {
   margin: 2rem 0;

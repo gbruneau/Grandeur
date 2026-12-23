@@ -358,11 +358,27 @@ const cleanValue = (v) => (typeof v === 'number' ? (Number.isFinite(v) ? v : nul
 const cleanSex = (sex) => (sex === 'f' || sex === 'h' ? sex : '')
 
 /**
+ * A measure's own extra dimensions, in their order: [{ id, name, value }] with
+ * value in cm or null. Rows without a name are dropped.
+ */
+export function cleanExtras(list) {
+  if (!Array.isArray(list)) return []
+  return list
+    .map((x) => ({
+      id: typeof x?.id === 'string' && x.id ? x.id : uid(),
+      name: typeof x?.name === 'string' ? x.name.trim() : '',
+      value: typeof x?.value === 'number' && Number.isFinite(x.value) ? Math.round(x.value * 1000) / 1000 : null,
+    }))
+    .filter((x) => x.name)
+}
+
+/**
  * Creates or updates a measure. `values` maps property ids to centimetres, or
  * to text for text properties (null or missing = not measured). `sex` ('f',
- * 'h' or '') is kept for person categories.
+ * 'h' or '') is kept for person categories. `extras` are the measure's own
+ * dimensions ({ name, value in cm }), in order.
  */
-export function saveMeasure({ id, name, categoryId, values, note, sex }) {
+export function saveMeasure({ id, name, categoryId, values, note, sex, extras }) {
   name = name.trim()
   const category = findCategory(categoryId)
   if (!name || !category) return null
@@ -370,6 +386,7 @@ export function saveMeasure({ id, name, categoryId, values, note, sex }) {
   for (const [key, v] of Object.entries(values ?? {})) if (cleanValue(v) != null) clean[key] = cleanValue(v)
   const data = { name, categoryId, values: clean, note: (note ?? '').trim(), updatedAt: new Date().toISOString() }
   data.sex = category.person ? cleanSex(sex) : ''
+  data.extras = cleanExtras(extras)
   const existing = id && findMeasure(id)
   if (existing) {
     Object.assign(existing, data)
@@ -415,7 +432,8 @@ export function exportData() {
       const category = findCategory(m.categoryId)
       const values = {}
       for (const p of category?.properties ?? []) if (m.values[p.id] != null) values[p.name] = m.values[p.id]
-      return { name: m.name, category: category?.name ?? null, sex: m.sex || undefined, values, note: m.note || undefined }
+      const extras = (m.extras ?? []).map((x) => ({ name: x.name, value: x.value }))
+      return { name: m.name, category: category?.name ?? null, sex: m.sex || undefined, values, extras: extras.length ? extras : undefined, note: m.note || undefined }
     }),
   }
 }
@@ -451,7 +469,7 @@ function findProperty(category, name) {
 
 /**
  * Builds measures from { name, category, person?, properties?, sex?,
- * values: { propertyName: cm or text }, note } into categories (creating
+ * values: { propertyName: cm or text }, extras?: [{ name, value }], note } into categories (creating
  * missing categories and properties).
  */
 export function measuresFrom(list, categories) {
@@ -476,6 +494,7 @@ export function measuresFrom(list, categories) {
       values: byId,
       note: String(m.note ?? '').trim(),
       sex: category.person ? cleanSex(m.sex) : '',
+      extras: cleanExtras(m.extras),
       updatedAt: new Date().toISOString(),
     })
   }

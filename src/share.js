@@ -28,7 +28,7 @@ async function pipe(bytes, stream) {
  *            measures: [{ name, note, sex, values: { propertyName: cm or text } }] }]
  * In the link a property is its name, or [name, kind] when it isn't a length;
  * a group is [name, properties, measures, person?]; a measure is
- * [name, note, values, sex?].
+ * [name, note, values, sex?, extras?] with extras [[name, cm or null], …].
  */
 export async function encodeMeasures(groups, message = '') {
   const data = {
@@ -40,7 +40,9 @@ export async function encodeMeasures(groups, message = '') {
         props.map((p) => (p.kind && p.kind !== 'length' ? [p.name, p.kind] : p.name)),
         g.measures.map((m) => {
           const row = [m.name, m.note || '', props.map((p) => m.values[p.name] ?? null)]
-          if (m.sex) row.push(m.sex)
+          const extras = (m.extras ?? []).map((x) => [x.name, x.value ?? null])
+          if (m.sex || extras.length) row.push(m.sex || '')
+          if (extras.length) row.push(extras)
           return row
         }),
       ]
@@ -67,13 +69,16 @@ export async function decodeMeasures(text) {
       name: String(name || '?'),
       person: !!person,
       properties: props,
-      measures: (Array.isArray(measures) ? measures : []).map(([n, note, values, sex]) => {
+      measures: (Array.isArray(measures) ? measures : []).map(([n, note, values, sex, extras]) => {
         const byName = {}
         props.forEach((p, i) => {
           const v = Array.isArray(values) ? values[i] : null
           if (p.kind === 'text' ? typeof v === 'string' && v : typeof v === 'number' && Number.isFinite(v)) byName[p.name] = v
         })
-        return { name: String(n), note: String(note || ''), sex: sex === 'f' || sex === 'h' ? sex : '', values: byName }
+        const own = (Array.isArray(extras) ? extras : [])
+          .filter((x) => Array.isArray(x) && typeof x[0] === 'string' && x[0].trim())
+          .map(([name, v]) => ({ name: name.trim(), value: typeof v === 'number' && Number.isFinite(v) ? v : null }))
+        return { name: String(n), note: String(note || ''), sex: sex === 'f' || sex === 'h' ? sex : '', values: byName, extras: own }
       }),
     }
   })
@@ -91,7 +96,8 @@ export function toShareGroups(groups) {
       measures: measures.map((m) => {
         const values = {}
         for (const p of cat.properties) if (m.values[p.id] != null) values[p.name] = m.values[p.id]
-        return { name: m.name, note: m.note, sex: cat.person ? m.sex || '' : '', values }
+        const extras = (m.extras ?? []).map((x) => ({ name: x.name, value: x.value }))
+        return { name: m.name, note: m.note, sex: cat.person ? m.sex || '' : '', values, extras }
       }),
     }
   })

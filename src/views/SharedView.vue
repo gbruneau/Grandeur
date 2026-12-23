@@ -7,7 +7,7 @@ import AppIcon from '@/components/AppIcon.vue'
 import { decodeMeasures } from '@/share'
 import { t } from '@/i18n'
 import { sexLabel } from '@/shoes'
-import { addReceived, findCategoryByName, localName, sameName, showValue, state } from '@/store'
+import { addReceived, findCategoryByName, localName, sameName, showLength, showValue, state } from '@/store'
 import { registerShare } from '@/toolbar'
 
 const route = useRoute()
@@ -86,6 +86,10 @@ registerShare({ groups: () => groups.value, enabled: () => count.value > 0, repl
                 <div v-for="p in group.properties" :key="p.name" :class="{ missing: m.values[p.name] == null }">
                   <dt>{{ localName('property', p.name) }}</dt>
                   <dd>{{ m.values[p.name] != null ? showValue(p, m.values[p.name], m.sex, group.person) : '—' }}</dd>
+                </div>
+                <div v-for="(x, i) in m.extras ?? []" :key="'x' + i" :class="{ missing: x.value == null }">
+                  <dt>{{ x.name }}</dt>
+                  <dd>{{ x.value != null ? showLength(x.value, group.person) : '—' }}</dd>
                 </div>
               </dl>
               <p v-if="m.note" class="note">{{ m.note }}</p>
