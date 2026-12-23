@@ -1,4 +1,6 @@
 import './assets/main.css'
+// First: it puts the last page back in the address before the router reads it.
+import './session'
 
 import { createApp } from 'vue'
 import App from './App.vue'

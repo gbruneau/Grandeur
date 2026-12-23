@@ -1,13 +1,16 @@
 <script>
-import { ref as moduleRef } from 'vue'
-// The category filter survives a visit to Settings or Help (module scope).
-const categoryFilter = moduleRef('')
+import { toRef } from 'vue'
+import { view } from '@/session'
+// The category filter and the search are kept when leaving the page and
+// when the app is closed (session.js).
+const categoryFilter = toRef(view, 'filter')
+const query = toRef(view, 'query')
 </script>
 
 <script setup>
 // "Mes mesures": every measure, grouped by category, with a search box and a
 // category filter.
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import AppIcon from '@/components/AppIcon.vue'
 import { matchScore } from '@/search'
 import { toShareGroups } from '@/share'
@@ -15,8 +18,6 @@ import { t } from '@/i18n'
 import { sexLabel } from '@/shoes'
 import { groupMeasures, showValue, sortedCategories, state } from '@/store'
 import { openMeasure, registerShare } from '@/toolbar'
-
-const query = ref('')
 
 // Categories that have measures, in the user's order, with their counts.
 const filterChoices = computed(() =>
