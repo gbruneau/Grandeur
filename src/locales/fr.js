@@ -157,6 +157,15 @@ export default {
   'cat.newPropPh': 'ex. Hauteur du dossier',
   'cat.newPropAria': 'Nouvelle mesure à prendre',
   'cat.kind': 'Type de mesure',
+  'cat.edit': 'Modifier la catégorie',
+  'cat.editAria': 'Modifier « {name} »',
+  'cat.newTitle': 'Nouvelle catégorie',
+  'cat.addProp': 'Ajouter une mesure à prendre',
+  'cat.nothing': 'Rien à mesurer',
+  'cat.err.name': 'Donnez un nom à la catégorie.',
+  'cat.err.exists': 'La catégorie « {name} » existe déjà.',
+  'cat.err.propDup': '« {name} » est en double.',
+  'cat.losses': ({ n }) => `Des valeurs seront effacées dans ${s(n, `${n} mesure`, `${n} mesures`)}. Continuer ?`,
   'cat.new': 'Nouvelle catégorie',
 
   // Settings: preferences
@@ -269,7 +278,7 @@ export default {
       title: 'Réglages',
       icon: 'gear',
       topics: [
-        { icons: ['ruler'], name: 'Ce qu’on mesure', text: 'Dans Catégories, la règle d’une catégorie montre ce qu’on y mesure : hauteur, largeur, profondeur; intérieur et extérieur pour les fenêtres et les portes… Ajoutez-en (longueur, pointure ou texte), renommez, réordonnez ou retirez-les. Cochez « Mesures d’une personne » pour demander Femme ou Homme.' },
+        { icons: ['pencil'], name: 'Modifier une catégorie', text: 'Dans Catégories, touchez une catégorie pour ouvrir sa fiche : son nom et ce qu’on y mesure (hauteur, largeur, profondeur; intérieur et extérieur pour les fenêtres et portes…). Ajoutez des mesures (longueur, pointure ou texte), renommez-les, changez leur ordre ou retirez-les, puis Enregistrer. Cochez « Mesures d’une personne » pour demander Femme ou Homme. Une catégorie qui contient des mesures ne peut pas être supprimée.' },
         { icons: ['sortAlpha'], name: 'Ordre alphabétique', text: 'Les catégories sont classées de A à Z.' },
         { icons: ['grip'], name: 'Ordre personnalisé', text: 'Faites glisser une catégorie par sa poignée pour la placer où vous voulez. Cet ordre est conservé si vous passez en ordre alphabétique puis revenez.' },
         { badge: 'FR', name: 'Langue', text: 'Dans Préférences : français, anglais ou espagnol. En mode automatique, la langue de l’appareil (l’anglais pour les autres langues).' },

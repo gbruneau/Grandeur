@@ -1,67 +1,14 @@
 <script setup>
+// Settings, "Catégories": the order (alphabetical or custom, by dragging) and
+// the list of categories. A category is edited in CategoryDialog.
 import AppIcon from '@/components/AppIcon.vue'
+import CategoryDialog from '@/components/CategoryDialog.vue'
 import { t } from '@/i18n'
 import { onBeforeUnmount, ref } from 'vue'
-import {
-  addCategory,
-  KINDS,
-  addProperty,
-  deleteCategory,
-  deleteProperty,
-  measureCount,
-  moveCategory,
-  moveCategoryTo,
-  moveProperty,
-  propertyUse,
-  renameCategory,
-  renameProperty,
-  setPerson,
-  setCategorySort,
-  sortedCategories,
-  state,
-} from '@/store'
+import { measureCount, moveCategory, moveCategoryTo, setCategorySort, sortedCategories, state } from '@/store'
 
-const newName = ref('')
-
-function add() {
-  if (addCategory(newName.value)) newName.value = ''
-}
-
-function rename(category, event) {
-  if (!renameCategory(category.id, event.target.value)) event.target.value = category.name
-}
-
-function remove(category) {
-  if (confirm(t('cat.confirmDelete', { name: category.name }))) deleteCategory(category.id)
-}
-
-// ---- What is measured in a category (opened one at a time) ----------------
-
-const openId = ref(null)
-const newProperty = ref('')
-const newKind = ref('length')
-
-function toggle(category) {
-  openId.value = openId.value === category.id ? null : category.id
-  newProperty.value = ''
-  newKind.value = 'length'
-}
-
-function addProp(category) {
-  if (addProperty(category.id, newProperty.value, newKind.value)) {
-    newProperty.value = ''
-    newKind.value = 'length'
-  }
-}
-
-function renameProp(category, property, event) {
-  if (!renameProperty(category.id, property.id, event.target.value)) event.target.value = property.name
-}
-
-function removeProp(category, property) {
-  const msg = t('cat.confirmRemoveProp', { name: property.name, n: propertyUse(property.id) })
-  if (confirm(msg)) deleteProperty(category.id, property.id)
-}
+// The dialog: false = closed, '' = new category, otherwise a category id.
+const editing = ref(false)
 
 // ---- Drag and drop (mouse, touch and pen, via pointer events) ------------
 // Grab a row by its handle (⠿) and move it; the list reorders as you go.
@@ -165,77 +112,26 @@ function keyMove(event, category, delta) {
         >
           <AppIcon name="grip" :size="20" />
         </button>
-        <div class="cat">
-          <input :value="category.name" :aria-label="t('cat.name')" @change="rename(category, $event)" />
+        <button type="button" class="cat" :aria-label="t('cat.editAria', { name: category.name })" @click="editing = category.id">
+          <span class="cat__text">
+            <span class="cat__name">{{ category.name }}</span>
+            <span class="cat__props">
+              <AppIcon v-if="category.person" name="person" :size="14" />
+              {{ category.properties.map((p) => p.name).join(' · ') || t('cat.nothing') }}
+            </span>
+          </span>
           <span class="count" :title="t('cat.count', { n: measureCount(category.id) })">{{ measureCount(category.id) }}</span>
-          <button
-            type="button"
-            class="icon"
-            :class="{ open: openId === category.id }"
-            :aria-expanded="openId === category.id"
-            :title="t('cat.props', { name: category.name })"
-            :aria-label="t('cat.props', { name: category.name })"
-            @click="toggle(category)"
-          >
-            <AppIcon name="ruler" :size="20" />
-          </button>
-          <button
-            type="button"
-            class="icon danger"
-            :disabled="measureCount(category.id) > 0"
-            :title="measureCount(category.id) ? t('cat.cantDelete') : t('common.delete')"
-            :aria-label="t('cat.deleteAria', { name: category.name })"
-            @click="remove(category)"
-          >
-            <AppIcon name="close" :size="18" />
-          </button>
-        </div>
-
-        <div v-if="openId === category.id" class="props">
-          <label class="person">
-            <input type="checkbox" :checked="!!category.person" @change="setPerson(category.id, $event.target.checked)" />
-            {{ t('cat.person') }}
-          </label>
-          <p class="props__title">{{ t('cat.toMeasure') }}</p>
-          <ul>
-            <li v-for="(prop, i) in category.properties" :key="prop.id">
-              <input :value="prop.name" :aria-label="t('cat.propName', { n: i + 1 })" @change="renameProp(category, prop, $event)" />
-              <span v-if="prop.kind" class="kind">{{ t(`kind.${prop.kind}`).toLowerCase() }}</span>
-              <button type="button" class="icon" :disabled="i === 0" :title="t('common.up')" :aria-label="t('common.up')" @click="moveProperty(category.id, prop.id, -1)">
-                <AppIcon name="arrowUp" :size="20" />
-              </button>
-              <button
-                type="button"
-                class="icon"
-                :disabled="i === category.properties.length - 1"
-                :title="t('common.down')"
-                :aria-label="t('common.down')"
-                @click="moveProperty(category.id, prop.id, 1)"
-              >
-                <AppIcon name="arrowDown" :size="20" />
-              </button>
-              <button type="button" class="icon danger" :title="t('cat.removeProp', { name: prop.name })" :aria-label="t('cat.removeProp', { name: prop.name })" @click="removeProp(category, prop)">
-                <AppIcon name="close" :size="18" />
-              </button>
-            </li>
-          </ul>
-          <p v-if="!category.properties.length" class="hint">{{ t('cat.noProps') }}</p>
-          <form class="row" @submit.prevent="addProp(category)">
-            <input v-model="newProperty" :placeholder="t('cat.newPropPh')" :aria-label="t('cat.newPropAria')" />
-            <select v-model="newKind" :aria-label="t('cat.kind')">
-              <option v-for="(_, key) in KINDS" :key="key" :value="key">{{ t(`kind.${key}`) }}</option>
-            </select>
-            <button type="submit" :disabled="!newProperty.trim()">{{ t('common.add') }}</button>
-          </form>
-        </div>
+          <AppIcon name="pencil" :size="20" class="pencil" />
+        </button>
       </li>
     </TransitionGroup>
 
-    <form class="row" @submit.prevent="add">
-      <input v-model="newName" :placeholder="t('cat.new')" :aria-label="t('cat.new')" />
-      <button type="submit" :disabled="!newName.trim()">{{ t('common.add') }}</button>
-    </form>
+    <button type="button" class="secondary with-icon new" @click="editing = ''">
+      <AppIcon name="add" :size="18" /> {{ t('cat.new') }}
+    </button>
   </section>
+
+  <CategoryDialog v-if="editing !== false" :category-id="editing" @close="editing = false" />
 </template>
 
 <style scoped>
@@ -271,7 +167,7 @@ ol {
 }
 ol > li {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 0.35rem;
   padding: 0.25rem 0.25rem;
   border-radius: 10px;
@@ -282,80 +178,53 @@ ol > li {
   flex: 1;
   display: flex;
   align-items: center;
-  gap: 0.35rem;
+  gap: 0.5rem;
   min-width: 0;
-}
-.cat input {
-  flex: 1;
-  min-width: 0;
-}
-.icon.open {
-  background: var(--accent);
-  color: var(--on-accent);
-}
-.props {
-  box-sizing: border-box;
-  flex-basis: 100%;
-  min-width: 0;
-  margin: 0.25rem 0 0.5rem;
-  padding: 0.6rem 0.75rem;
-  border-left: 3px solid var(--accent);
-  border-radius: 0 8px 8px 0;
-  background: color-mix(in srgb, var(--accent) 6%, var(--surface));
-}
-.person {
-  display: flex;
-  align-items: center;
-  gap: 0.45rem;
-  margin: 0 0 0.6rem;
-  font-size: 0.9rem;
+  padding: 0.45rem 0.5rem;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
   cursor: pointer;
 }
-.kind {
-  margin-right: 0.2rem;
-  padding: 0.05rem 0.45rem;
-  border-radius: 999px;
-  font-size: 0.72rem;
-  color: var(--muted);
-  border: 1px solid var(--line);
+.cat:hover {
+  background: color-mix(in srgb, var(--accent) 7%, var(--surface));
 }
-.props .row select {
-  flex: 0 0 auto;
-  max-width: 7rem;
-}
-.props__title {
-  margin: 0 0 0.4rem;
-  font-weight: 600;
-  font-size: 0.9rem;
-}
-.props ul {
-  list-style: none;
-  margin: 0 0 0.5rem;
-  padding: 0;
-}
-.props li {
-  display: flex;
-  align-items: center;
-  gap: 0;
-  padding: 0.15rem 0;
-}
-.props li input {
+.cat__text {
   flex: 1;
   min-width: 0;
-  margin-right: 0.15rem;
+  display: grid;
+  gap: 0.1rem;
 }
-.props li .icon {
-  min-width: 2rem;
-  padding: 0.25rem;
+.cat__name {
+  font-weight: 600;
 }
-.props .row input {
-  min-width: 0;
+.cat__props {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 0.8rem;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.cat__props svg {
+  vertical-align: -2px;
+  color: var(--accent);
+}
+.pencil {
+  flex: none;
+  color: var(--accent);
 }
 .count {
   min-width: 2rem;
   text-align: center;
   font-size: 0.8rem;
   color: var(--muted);
+}
+.new {
+  width: 100%;
+  justify-content: center;
 }
 
 .handle {

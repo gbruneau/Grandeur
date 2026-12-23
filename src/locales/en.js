@@ -156,6 +156,15 @@ export default {
   'cat.newPropPh': 'e.g. Seat height',
   'cat.newPropAria': 'New measurement to take',
   'cat.kind': 'Kind of measurement',
+  'cat.edit': 'Edit category',
+  'cat.editAria': 'Edit “{name}”',
+  'cat.newTitle': 'New category',
+  'cat.addProp': 'Add a measurement to take',
+  'cat.nothing': 'Nothing to measure',
+  'cat.err.name': 'Give the category a name.',
+  'cat.err.exists': 'The category “{name}” already exists.',
+  'cat.err.propDup': '“{name}” is there twice.',
+  'cat.losses': ({ n }) => `Values will be cleared in ${s(n, `${n} measurement`, `${n} measurements`)}. Continue?`,
   'cat.new': 'New category',
 
   // Settings: preferences
@@ -268,7 +277,7 @@ export default {
       title: 'Settings',
       icon: 'gear',
       topics: [
-        { icons: ['ruler'], name: 'What is measured', text: 'In Categories, a category’s ruler shows what is measured in it: height, width, depth; inside and outside for windows and doors… Add some (length, shoe size or text), rename, reorder or remove them. Tick “Measurements of a person” to ask for Woman or Man.' },
+        { icons: ['pencil'], name: 'Edit a category', text: 'In Categories, tap a category to open its form: its name and what is measured in it (height, width, depth; inside and outside for windows and doors…). Add measurements (length, shoe size or text), rename, reorder or remove them, then Save. Tick “Measurements of a person” to ask for Woman or Man. A category that has measurements cannot be deleted.' },
         { icons: ['sortAlpha'], name: 'Alphabetical order', text: 'Categories are sorted from A to Z.' },
         { icons: ['grip'], name: 'Custom order', text: 'Drag a category by its handle to put it where you want. This order is kept if you switch to alphabetical and back.' },
         { badge: 'EN', name: 'Language', text: 'In Preferences: French, English or Spanish. In automatic mode, the device’s language (English for any other language).' },

@@ -260,6 +260,74 @@ export function setPropertyKind(categoryId, propertyId, kind) {
   if (wasText !== (kind === 'text')) for (const m of state.measures) delete m.values[propertyId]
 }
 
+// ---- Editing a whole category at once (the category dialog) -------------------
+
+/** The default properties of a new category: height, width and depth. */
+export const newCategoryProperties = () => HWD.map((key) => ({ key, name: t(`dprop.${key}`) }))
+
+/**
+ * Checks a category draft { id?, name, person, properties: [{ id?, name, kind }] }.
+ * Returns null when it can be saved, or { error, name } (error = message key).
+ */
+export function checkCategory({ id, name, properties }) {
+  if (!name.trim()) return { error: 'cat.err.name' }
+  if (state.categories.some((c) => c.id !== id && sameName(c.name, name.trim()))) return { error: 'cat.err.exists', name: name.trim() }
+  const names = properties.map((p) => p.name.trim()).filter(Boolean)
+  const dup = names.find((n, i) => names.findIndex((x) => sameName(x, n)) !== i)
+  return dup ? { error: 'cat.err.propDup', name: dup } : null
+}
+
+/** Values the draft would clear: of removed properties, and of properties switched to or from text. */
+export function categoryLosses({ id, properties }) {
+  const category = findCategory(id)
+  if (!category) return 0
+  const kept = new Map(properties.filter((p) => p.id && p.name.trim()).map((p) => [p.id, p]))
+  const lost = category.properties.filter((p) => {
+    const next = kept.get(p.id)
+    return !next || (p.kind === 'text') !== (next.kind === 'text')
+  })
+  return state.measures.filter((m) => m.categoryId === id && lost.some((p) => m.values[p.id] != null)).length
+}
+
+/** Creates or updates a category from a draft (see checkCategory). Returns the category, or null. */
+export function saveCategory(draft) {
+  if (checkCategory(draft)) return null
+  let category = findCategory(draft.id)
+  if (!category) {
+    category = { id: uid(), name: '', properties: [] }
+    state.categories.push(category)
+  }
+  category.name = draft.name.trim()
+  if (draft.person) category.person = true
+  else delete category.person
+
+  const old = new Map(category.properties.map((p) => [p.id, p]))
+  const next = []
+  for (const d of draft.properties) {
+    const name = d.name.trim()
+    if (!name) continue
+    const kind = d.kind in KINDS && d.kind !== 'length' ? d.kind : undefined
+    const before = old.get(d.id)
+    if (before) {
+      if ((before.kind === 'text') !== (kind === 'text')) for (const m of state.measures) delete m.values[before.id]
+      before.name = name
+      if (kind) before.kind = kind
+      else delete before.kind
+      next.push(before)
+      old.delete(d.id)
+    } else {
+      const property = makeProperty({ name, kind, key: d.key })
+      if (!property.key) property.key = keyFor('dprop', PROPERTY_KEYS, name)
+      if (!property.key) delete property.key
+      next.push(property)
+    }
+  }
+  // Properties left out are removed, with their values.
+  for (const gone of old.values()) for (const m of state.measures) delete m.values[gone.id]
+  category.properties = next
+  return category
+}
+
 /** How many measures have a value for this property. */
 export const propertyUse = (propertyId) => state.measures.filter((m) => m.values[propertyId] != null).length
 

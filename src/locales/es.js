@@ -156,6 +156,15 @@ export default {
   'cat.newPropPh': 'p. ej. Altura del asiento',
   'cat.newPropAria': 'Nueva medida por tomar',
   'cat.kind': 'Tipo de medida',
+  'cat.edit': 'Modificar la categoría',
+  'cat.editAria': 'Modificar «{name}»',
+  'cat.newTitle': 'Nueva categoría',
+  'cat.addProp': 'Añadir una medida por tomar',
+  'cat.nothing': 'Nada que medir',
+  'cat.err.name': 'Dé un nombre a la categoría.',
+  'cat.err.exists': 'La categoría «{name}» ya existe.',
+  'cat.err.propDup': '«{name}» está repetida.',
+  'cat.losses': ({ n }) => `Se borrarán valores en ${s(n, `${n} medida`, `${n} medidas`)}. ¿Continuar?`,
   'cat.new': 'Nueva categoría',
 
   // Settings: preferences
@@ -268,7 +277,7 @@ export default {
       title: 'Ajustes',
       icon: 'gear',
       topics: [
-        { icons: ['ruler'], name: 'Lo que se mide', text: 'En Categorías, la regla de una categoría muestra lo que se mide en ella: alto, ancho, profundidad; interior y exterior para ventanas y puertas… Añada medidas (longitud, talla de zapato o texto), cámbieles el nombre, reordénelas o quítelas. Marque «Medidas de una persona» para pedir Mujer u Hombre.' },
+        { icons: ['pencil'], name: 'Modificar una categoría', text: 'En Categorías, toque una categoría para abrir su ficha: su nombre y lo que se mide en ella (alto, ancho, profundidad; interior y exterior para ventanas y puertas…). Añada medidas (longitud, talla de zapato o texto), cámbieles el nombre, reordénelas o quítelas, y luego Guardar. Marque «Medidas de una persona» para pedir Mujer u Hombre. Una categoría que tiene medidas no se puede eliminar.' },
         { icons: ['sortAlpha'], name: 'Orden alfabético', text: 'Las categorías se ordenan de la A a la Z.' },
         { icons: ['grip'], name: 'Orden personalizado', text: 'Arrastre una categoría por su asa para colocarla donde quiera. Este orden se conserva si pasa al orden alfabético y vuelve.' },
         { badge: 'ES', name: 'Idioma', text: 'En Preferencias: francés, inglés o español. En modo automático, el idioma del dispositivo (inglés para los demás idiomas).' },
