@@ -6,6 +6,7 @@ import CategoryDialog from '@/components/CategoryDialog.vue'
 import { t } from '@/i18n'
 import { onBeforeUnmount, ref } from 'vue'
 import { measureCount, moveCategory, moveCategoryTo, setCategorySort, sortedCategories, state } from '@/store'
+import { openMeasure } from '@/toolbar'
 
 // The dialog: false = closed, '' = new category, otherwise a category id.
 const editing = ref(false)
@@ -121,7 +122,18 @@ function keyMove(event, category, delta) {
             </span>
           </span>
           <span class="count" :title="t('cat.count', { n: measureCount(category.id) })">{{ measureCount(category.id) }}</span>
-          <AppIcon name="pencil" :size="20" class="pencil" />
+        </button>
+        <button
+          type="button"
+          class="icon"
+          :title="t('list.addIn', { name: category.name })"
+          :aria-label="t('list.addInAria', { name: category.name })"
+          @click="openMeasure({ categoryId: category.id })"
+        >
+          <AppIcon name="add" :size="20" />
+        </button>
+        <button type="button" class="icon pencil" :title="t('cat.edit')" :aria-label="t('cat.editAria', { name: category.name })" @click="editing = category.id">
+          <AppIcon name="pencil" :size="20" />
         </button>
       </li>
     </TransitionGroup>
@@ -213,8 +225,12 @@ ol > li {
   color: var(--accent);
 }
 .pencil {
-  flex: none;
   color: var(--accent);
+}
+ol > li > .icon {
+  flex: none;
+  min-width: 2.3rem;
+  padding: 0.35rem;
 }
 .count {
   min-width: 2rem;

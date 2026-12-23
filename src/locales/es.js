@@ -277,7 +277,7 @@ export default {
       title: 'Ajustes',
       icon: 'gear',
       topics: [
-        { icons: ['pencil'], name: 'Modificar una categoría', text: 'En Categorías, toque una categoría para abrir su ficha: su nombre y lo que se mide en ella (alto, ancho, profundidad; interior y exterior para ventanas y puertas…). Añada medidas (longitud, talla de zapato o texto), cámbieles el nombre, reordénelas o quítelas, y luego Guardar. Marque «Medidas de una persona» para pedir Mujer u Hombre. Una categoría que tiene medidas no se puede eliminar.' },
+        { icons: ['pencil'], name: 'Modificar una categoría', text: 'En Categorías, el + de una categoría añade una medida en ella. Toque la categoría (o su lápiz) para abrir su ficha: su nombre y lo que se mide en ella (alto, ancho, profundidad; interior y exterior para ventanas y puertas…). Añada medidas (longitud, talla de zapato o texto), cámbieles el nombre, reordénelas o quítelas, y luego Guardar. Marque «Medidas de una persona» para pedir Mujer u Hombre. Una categoría que tiene medidas no se puede eliminar.' },
         { icons: ['sortAlpha'], name: 'Orden alfabético', text: 'Las categorías se ordenan de la A a la Z.' },
         { icons: ['grip'], name: 'Orden personalizado', text: 'Arrastre una categoría por su asa para colocarla donde quiera. Este orden se conserva si pasa al orden alfabético y vuelve.' },
         { badge: 'ES', name: 'Idioma', text: 'En Preferencias: francés, inglés o español. En modo automático, el idioma del dispositivo (inglés para los demás idiomas).' },

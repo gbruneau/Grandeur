@@ -277,7 +277,7 @@ export default {
       title: 'Settings',
       icon: 'gear',
       topics: [
-        { icons: ['pencil'], name: 'Edit a category', text: 'In Categories, tap a category to open its form: its name and what is measured in it (height, width, depth; inside and outside for windows and doors…). Add measurements (length, shoe size or text), rename, reorder or remove them, then Save. Tick “Measurements of a person” to ask for Woman or Man. A category that has measurements cannot be deleted.' },
+        { icons: ['pencil'], name: 'Edit a category', text: 'In Categories, a category’s + adds a measurement to it. Tap the category (or its pencil) to open its form: its name and what is measured in it (height, width, depth; inside and outside for windows and doors…). Add measurements (length, shoe size or text), rename, reorder or remove them, then Save. Tick “Measurements of a person” to ask for Woman or Man. A category that has measurements cannot be deleted.' },
         { icons: ['sortAlpha'], name: 'Alphabetical order', text: 'Categories are sorted from A to Z.' },
         { icons: ['grip'], name: 'Custom order', text: 'Drag a category by its handle to put it where you want. This order is kept if you switch to alphabetical and back.' },
         { badge: 'EN', name: 'Language', text: 'In Preferences: French, English or Spanish. In automatic mode, the device’s language (English for any other language).' },
