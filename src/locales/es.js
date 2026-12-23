@@ -260,7 +260,7 @@ export default {
       title: 'Mis medidas',
       icon: 'ruler',
       topics: [
-        { icons: ['checklist'], name: 'Mis medidas', text: 'El icono de lista en la parte superior de la pantalla vuelve a sus medidas, agrupadas por categoría.' },
+        { icons: ['app'], name: 'Mis medidas', text: 'El icono de la aplicación, arriba a la izquierda, vuelve a sus medidas, agrupadas por categoría.' },
         { icons: ['add'], name: 'Nueva medida', text: 'El + arriba a la izquierda abre una ficha: un nombre, una categoría y luego las medidas que tomar para esa categoría. El + junto a una categoría añade directamente en ella.' },
         { icons: ['pencil'], name: 'Modificar', text: 'El lápiz vuelve a abrir la ficha para corregir una medida, cambiar de categoría o eliminarla.' },
         { icons: ['grip'], name: 'Otras dimensiones', text: 'En la ficha de una medida, «Añadir una dimensión» agrega una medida solo para ese objeto (p. ej. la altura del asiento de una silla). Ponle un nombre y una longitud, quítala con la ×, y arrástrala por su asa para cambiar el orden.' },

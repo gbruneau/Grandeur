@@ -261,7 +261,7 @@ export default {
       title: 'Mes mesures',
       icon: 'ruler',
       topics: [
-        { icons: ['checklist'], name: 'Mes mesures', text: 'L’icône de liste en haut de l’écran ramène à vos mesures, classées par catégorie.' },
+        { icons: ['app'], name: 'Mes mesures', text: 'L’icône de l’application, en haut à gauche, ramène à vos mesures, classées par catégorie.' },
         { icons: ['add'], name: 'Nouvelle mesure', text: 'Le + en haut à gauche ouvre une fiche : un nom, une catégorie, puis les mesures à prendre pour cette catégorie. Le + à côté d’une catégorie ajoute directement dedans.' },
         { icons: ['pencil'], name: 'Modifier', text: 'Le crayon rouvre la fiche pour corriger une mesure, changer de catégorie ou la supprimer.' },
         { icons: ['grip'], name: 'Autres dimensions', text: 'Dans la fiche d’une mesure, « Ajouter une dimension » ajoute une mesure propre à cet objet seulement (ex. hauteur du siège d’une chaise). Donnez-lui un nom et une longueur, retirez-la avec le ×, et faites-la glisser par sa poignée pour changer l’ordre.' },

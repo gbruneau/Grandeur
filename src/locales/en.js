@@ -260,7 +260,7 @@ export default {
       title: 'My measurements',
       icon: 'ruler',
       topics: [
-        { icons: ['checklist'], name: 'My measurements', text: 'The list icon at the top of the screen brings you back to your measurements, grouped by category.' },
+        { icons: ['app'], name: 'My measurements', text: 'The app icon, at the top left, brings you back to your measurements, grouped by category.' },
         { icons: ['add'], name: 'New measurement', text: 'The + at the top left opens a form: a name, a category, then the measurements to take for that category. The + next to a category adds straight into it.' },
         { icons: ['pencil'], name: 'Edit', text: 'The pencil reopens the form to correct a measurement, change its category or delete it.' },
         { icons: ['grip'], name: 'Other dimensions', text: 'In a measurement’s form, “Add a dimension” adds a measurement for that item only (e.g. a chair’s seat height). Give it a name and a length, remove it with the ×, and drag it by its handle to change the order.' },

@@ -31,15 +31,12 @@ function closeMeasure(how) {
   <header class="top">
     <nav class="bar" :aria-label="t('nav.toolbar')">
       <div class="side">
-        <RouterLink to="/" class="logo" title="Grandeur" aria-label="Grandeur">
+        <RouterLink to="/" class="logo" :title="t('nav.mine')" :aria-label="t('nav.mine')">
           <img src="/favicon.svg" alt="" width="36" height="36" />
         </RouterLink>
         <button type="button" class="round" :title="t('nav.new')" :aria-label="t('nav.new')" @click="openMeasure()">
           <AppIcon name="add" :size="26" />
         </button>
-        <RouterLink to="/" class="round" :class="{ active: route.path === '/' }" :title="t('nav.mine')" :aria-label="t('nav.mine')">
-          <AppIcon name="checklist" />
-        </RouterLink>
         <button
           type="button"
           class="round filter"
@@ -184,7 +181,7 @@ function closeMeasure(how) {
     height: 2rem !important;
   }
 }
-@media (max-width: 380px) {
+@media (max-width: 359px) {
   .round {
     width: 2.25rem;
     height: 2.25rem;

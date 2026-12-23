@@ -19,7 +19,10 @@ const SECTIONS = computed(() => tm('help'))
           <dt>
             <span class="icons" aria-hidden="true">
               <span v-if="topic.badge" class="badge">{{ topic.badge }}</span>
-              <AppIcon v-for="i in topic.icons" :key="i" :name="i" :size="20" />
+              <template v-for="i in topic.icons" :key="i">
+                <img v-if="i === 'app'" src="/favicon.svg" alt="" width="20" height="20" />
+                <AppIcon v-else :name="i" :size="20" />
+              </template>
             </span>
             {{ topic.name }}
           </dt>
